@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "baguet-rewind"
+version = "1.0.0"
+description = "Open-source lossless differential checkpoints and Git-native time-travel for LLM fine-tuning and LoRA (96-99%+ smaller, bit-exact SHA-256)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Soilore", email = "contact@soilore.com" }]
+keywords = ["llm", "fine-tuning", "lora", "checkpoints", "safetensors", "compression", "baguet"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "baguet>=1.0.15,<2.0",
+  "numpy>=1.24",
+  "safetensors>=0.4",
+]
+
+[project.optional-dependencies]
+hf = ["transformers>=4.40"]
+torch = ["torch>=2.1"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "build>=1.2", "twine>=5.0"]
+
+[project.scripts]
+baguet-rewind = "baguet_rewind.cli:main"
+
+[project.urls]
+Homepage = "https://baguet.soilore.com"
+Repository = "https://github.com/soilore/baguet-rewind"
+Documentation = "https://baguet.soilore.com/legal/guide"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,176 @@
+"""Git-native CLI for baguet-rewind."""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import sys
+from pathlib import Path
+from typing import Sequence
+
+from . import __version__
+from .bench import run_benchmark
+from .errors import BaguetRewindError
+from .repo import RewindRepository
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="baguet-rewind",
+        description="Git-native lossless differential checkpoints and time-travel for LLM fine-tuning and LoRA.",
+    )
+    parser.add_argument("--version", action="version", version=f"baguet-rewind {__version__}")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_init = sub.add_parser("init", help="Initialize a .rewind repository bound to a base checkpoint")
+    p_init.add_argument("base", help="Path to base .safetensors or .npz checkpoint")
+    p_init.add_argument("--dir", dest="repo_dir", default=".", help="Repository directory (default: .)")
+    p_init.add_argument("--force", action="store_true", help="Re-initialize an existing repository")
+
+    p_commit = sub.add_parser("commit", help="Commit a fine-tuned checkpoint as a differential delta")
+    p_commit.add_argument("checkpoint", help="Path to fine-tuned .safetensors or .npz checkpoint")
+    p_commit.add_argument("-m", "--message", default="", help="Revision commit message")
+    p_commit.add_argument("--step", type=int, default=None, help="Training step number")
+    p_commit.add_argument("--dir", dest="repo_dir", default=".", help="Repository directory (default: .)")
+    p_commit.add_argument("--encrypt", action="store_true", help="Enable optional BGT-AE encryption (Growth+ tier)")
+    p_commit.add_argument("--passphrase", default=None, help="Passphrase (>=12 chars) when --encrypt is set")
+    p_commit.add_argument("--license-key", default=None, help="Optional BGTL1 license key")
+
+    p_log = sub.add_parser("log", help="Show differential revision history")
+    p_log.add_argument("--dir", dest="repo_dir", default=".", help="Repository directory (default: .)")
+    p_log.add_argument("--json", dest="as_json", action="store_true", help="Output JSON")
+
+    p_diff = sub.add_parser("diff", help="Zero-unpack diff between two revisions")
+    p_diff.add_argument("rev_a", help="First revision ID (e.g. rev-0001)")
+    p_diff.add_argument("rev_b", help="Second revision ID (e.g. rev-0002)")
+    p_diff.add_argument("--dir", dest="repo_dir", default=".", help="Repository directory (default: .)")
+
+    p_co = sub.add_parser("checkout", help="Restore a revision bit-exact against the base checkpoint")
+    p_co.add_argument("rev_id", help="Revision ID to restore (e.g. rev-0001)")
+    p_co.add_argument("output", help="Output .safetensors or .npz path")
+    p_co.add_argument("--dir", dest="repo_dir", default=".", help="Repository directory (default: .)")
+    p_co.add_argument("--base", default=None, help="Optional override path to base checkpoint")
+    p_co.add_argument("--passphrase", default=None, help="Passphrase for encrypted revisions")
+    p_co.add_argument("--license-key", default=None, help="Optional BGTL1 license key")
+
+    p_ver = sub.add_parser("verify", help="Verify SHA-256 bit-exact reconstruction of a revision")
+    p_ver.add_argument("rev_id", help="Revision ID to verify")
+    p_ver.add_argument("--dir", dest="repo_dir", default=".", help="Repository directory (default: .)")
+    p_ver.add_argument("--base", default=None, help="Optional override path to base checkpoint")
+    p_ver.add_argument("--passphrase", default=None, help="Passphrase for encrypted revisions")
+    p_ver.add_argument("--license-key", default=None, help="Optional BGTL1 license key")
+
+    sub.add_parser("bench", help="Run lossless differential checkpoint benchmarks")
+
+    p_gguf = sub.add_parser("to-gguf", help="Convert a restored model directory to GGUF via llama.cpp")
+    p_gguf.add_argument("model_dir", help="Restored Hugging Face / SafeTensors model directory")
+    p_gguf.add_argument("output", help="Output .gguf file path")
+    p_gguf.add_argument("--outtype", default="f16", choices=["f32", "f16", "bf16", "q8_0"])
+    p_gguf.add_argument("--converter", default=None, help="Path to convert_hf_to_gguf.py")
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(list(argv) if argv is not None else None)
+    try:
+        if args.cmd == "init":
+            repo = RewindRepository(args.repo_dir)
+            cfg = repo.init(args.base, force=bool(args.force))
+            print(json.dumps({"ok": True, **cfg}, indent=2))
+            return 0
+
+        if args.cmd == "commit":
+            passphrase = args.passphrase
+            if args.encrypt and not passphrase:
+                passphrase = getpass.getpass("Passphrase (>=12 chars): ")
+            if args.encrypt:
+                print(
+                    "[notice] --encrypt enables optional BGT-AE authenticated encryption (Growth/Enterprise tier).",
+                    file=sys.stderr,
+                )
+            repo = RewindRepository(args.repo_dir)
+            rec = repo.commit(
+                args.checkpoint,
+                message=args.message,
+                step=args.step,
+                encrypt=bool(args.encrypt),
+                passphrase=passphrase,
+                license_key=args.license_key,
+            )
+            print(json.dumps({"ok": True, **rec.to_dict()}, indent=2))
+            return 0
+
+        if args.cmd == "log":
+            repo = RewindRepository(args.repo_dir)
+            items = [r.to_dict() for r in repo.log()]
+            if args.as_json:
+                print(json.dumps({"revisions": items}, indent=2))
+            elif not items:
+                print("No revisions committed yet.")
+            else:
+                for r in items:
+                    step_lbl = f"step={r['step']}" if r["step"] is not None else "step=-"
+                    print(
+                        f"{r['rev_id']} | {step_lbl} | {r['raw_bytes']:,} B -> {r['delta_bytes']:,} B "
+                        f"(-{r['reduction_pct']:.2f}%) | dedup={r['unchanged_count']}/{r['unchanged_count'] + r['changed_count']} | {r['message']}"
+                    )
+            return 0
+
+        if args.cmd == "diff":
+            repo = RewindRepository(args.repo_dir)
+            print(json.dumps(repo.diff(args.rev_a, args.rev_b), indent=2))
+            return 0
+
+        if args.cmd == "checkout":
+            repo = RewindRepository(args.repo_dir)
+            out = repo.checkout(
+                args.rev_id,
+                args.output,
+                base_path=args.base,
+                passphrase=args.passphrase,
+                license_key=args.license_key,
+            )
+            print(json.dumps({"ok": True, "rev_id": args.rev_id, "output": str(out)}, indent=2))
+            return 0
+
+        if args.cmd == "verify":
+            repo = RewindRepository(args.repo_dir)
+            print(
+                json.dumps(
+                    repo.verify(
+                        args.rev_id,
+                        base_path=args.base,
+                        passphrase=args.passphrase,
+                        license_key=args.license_key,
+                    ),
+                    indent=2,
+                )
+            )
+            return 0
+
+        if args.cmd == "bench":
+            print(json.dumps(run_benchmark(), indent=2))
+            return 0
+
+        if args.cmd == "to-gguf":
+            from .gguf_bridge import export_to_gguf
+
+            out = export_to_gguf(
+                args.model_dir,
+                args.output,
+                outtype=args.outtype,
+                converter_script=args.converter,
+            )
+            print(json.dumps({"ok": True, "output": str(out), "outtype": args.outtype}, indent=2))
+            return 0
+    except BaguetRewindError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
