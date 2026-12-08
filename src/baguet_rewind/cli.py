@@ -6,13 +6,13 @@ import argparse
 import getpass
 import json
 import sys
-from pathlib import Path
 from typing import Sequence
 
 from . import __version__
 from .bench import run_benchmark
+from .catalog import OFFICIAL_CATALOG, list_official_deltas, pull_official_delta, resolve_delta_pack_dir
 from .errors import BaguetRewindError
-from .repo import RewindRepository
+from .repo import RewindRepository, apply_delta_bundle, verify_delta_bundle
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -54,12 +54,33 @@ def _build_parser() -> argparse.ArgumentParser:
     p_co.add_argument("--passphrase", default=None, help="Passphrase for encrypted revisions")
     p_co.add_argument("--license-key", default=None, help="Optional BGTL1 license key")
 
-    p_ver = sub.add_parser("verify", help="Verify SHA-256 bit-exact reconstruction of a revision")
+    p_ver = sub.add_parser("verify", help="Verify SHA-256 bit-exact reconstruction and BGTR-AUDIT-1.0 receipt")
     p_ver.add_argument("rev_id", help="Revision ID to verify")
     p_ver.add_argument("--dir", dest="repo_dir", default=".", help="Repository directory (default: .)")
     p_ver.add_argument("--base", default=None, help="Optional override path to base checkpoint")
     p_ver.add_argument("--passphrase", default=None, help="Passphrase for encrypted revisions")
     p_ver.add_argument("--license-key", default=None, help="Optional BGTL1 license key")
+
+    p_list = sub.add_parser("list", help="List curated free 2026 official differential model deltas")
+    p_list.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
+    p_list.add_argument("--json", dest="as_json", action="store_true", help="Output JSON")
+
+    p_pull = sub.add_parser("pull", help="Download and verify a free official differential delta pack")
+    p_pull.add_argument("name", choices=sorted(OFFICIAL_CATALOG.keys()))
+    p_pull.add_argument("--dir", dest="dest_dir", default=None, help="Target delta cache directory")
+
+    p_vpack = sub.add_parser("verify-pack", help="Verify a downloaded or local delta bundle + BGTR-AUDIT-1.0 receipt")
+    p_vpack.add_argument("pack", help="Official delta pack name or local bundle directory")
+    p_vpack.add_argument("--base", default=None, help="Optional base .safetensors path for full bit-exact roundtrip")
+    p_vpack.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
+    p_vpack.add_argument("--no-official", action="store_true", help="Skip official signature check for local bundles")
+
+    p_apply = sub.add_parser("apply", help="Apply a verified delta bundle onto a base .safetensors bit-exact")
+    p_apply.add_argument("pack", help="Official delta pack name or local bundle directory")
+    p_apply.add_argument("base", help="Path to base .safetensors checkpoint")
+    p_apply.add_argument("output", help="Output .safetensors path")
+    p_apply.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
+    p_apply.add_argument("--no-official", action="store_true", help="Skip official signature check for local bundles")
 
     sub.add_parser("bench", help="Run lossless differential checkpoint benchmarks")
 
@@ -149,6 +170,45 @@ def main(argv: Sequence[str] | None = None) -> int:
                     indent=2,
                 )
             )
+            return 0
+
+        if args.cmd == "list":
+            items = list_official_deltas(dest_dir=args.dest_dir)
+            if args.as_json:
+                print(json.dumps({"deltas": items}, indent=2))
+            else:
+                for item in items:
+                    status = "installed" if item["installed"] else "available"
+                    print(
+                        f"{item['name']} | {item['dtype']} | -{item['reduction_pct']:.2f}% | "
+                        f"{item['delta_bytes']:,} B | [{status}] | {item['target_model']}"
+                    )
+            return 0
+
+        if args.cmd == "pull":
+            out_dir = pull_official_delta(args.name, dest_dir=args.dest_dir)
+            print(json.dumps({"ok": True, "name": args.name, "delta_dir": str(out_dir)}, indent=2))
+            return 0
+
+        if args.cmd == "verify-pack":
+            pack_dir = resolve_delta_pack_dir(args.pack, dest_dir=args.dest_dir)
+            res = verify_delta_bundle(
+                pack_dir,
+                base_path=args.base,
+                verify_official=not bool(args.no_official),
+            )
+            print(json.dumps(res, indent=2))
+            return 0
+
+        if args.cmd == "apply":
+            pack_dir = resolve_delta_pack_dir(args.pack, dest_dir=args.dest_dir)
+            out = apply_delta_bundle(
+                pack_dir,
+                args.base,
+                args.output,
+                verify_official=not bool(args.no_official),
+            )
+            print(json.dumps({"ok": True, "output": str(out)}, indent=2))
             return 0
 
         if args.cmd == "bench":

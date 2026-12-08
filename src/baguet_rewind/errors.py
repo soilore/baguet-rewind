@@ -21,3 +21,7 @@ class RewindIntegrityError(BaguetRewindError):
 
 class RewindNotFoundError(BaguetRewindError):
     """Raised when a requested revision or checkpoint does not exist."""
+
+
+class RewindTierLimitError(BaguetRewindError):
+    """Raised when a commit exceeds the active tier delta allowance."""
