@@ -173,6 +173,7 @@ def compress_revision(
     target_dtypes: Mapping[str, str] | None = None,
     base_dtypes: Mapping[str, str] | None = None,
     base_manifest: Mapping[str, Mapping[str, Any]] | None = None,
+    unchanged_manifest: Mapping[str, Mapping[str, Any]] | None = None,
     base_loader: Callable[[Sequence[str]], tuple[dict[str, np.ndarray], dict[str, str]]] | None = None,
     rev_id: str = "rev-0001",
     message: str = "",
@@ -200,6 +201,24 @@ def compress_revision(
     raw_bytes = 0
     unchanged_bytes = 0
     changed_raw_bytes = 0
+
+    if unchanged_manifest:
+        for name in sorted(unchanged_manifest):
+            if name in target_tensors:
+                continue
+            bm = unchanged_manifest[name]
+            nbytes = int(bm["nbytes"])
+            entry = {
+                "sha256": str(bm["sha256"]),
+                "shape": list(bm["shape"]),
+                "dtype": str(bm["dtype"]),
+                "st_dtype": str(bm["st_dtype"]),
+                "nbytes": nbytes,
+            }
+            target_meta[name] = entry
+            unchanged[name] = entry
+            raw_bytes += nbytes
+            unchanged_bytes += nbytes
 
     for name in sorted(target_tensors):
         t_arr = np.ascontiguousarray(target_tensors[name])

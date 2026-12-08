@@ -21,6 +21,8 @@ _ST_TO_NP: dict[str, np.dtype[Any]] = {
     "F32": np.dtype("<f4"),
     "F16": np.dtype("<f2"),
     "BF16": np.dtype("<u2"),
+    "F8_E4M3": np.dtype("|u1"),
+    "F8_E8M0": np.dtype("|u1"),
     "U16": np.dtype("<u2"),
     "I16": np.dtype("<i2"),
     "U8": np.dtype("|u1"),
@@ -95,7 +97,7 @@ def infer_st_dtype(arr: np.ndarray, explicit_dtype: str | None = None) -> str:
 def tensor_sha256(arr: np.ndarray, *, dtype_tag: str | None = None) -> str:
     """Compute canonical SHA-256 over dtype, shape, and C-contiguous raw bytes."""
     contig = np.ascontiguousarray(arr)
-    tag = dtype_tag.upper() if dtype_tag and dtype_tag.upper() == "BF16" else contig.dtype.str
+    tag = dtype_tag.upper() if dtype_tag and dtype_tag.upper() in ("BF16", "F8_E4M3", "F8_E8M0") else contig.dtype.str
     h = hashlib.sha256()
     h.update(tag.encode("ascii"))
     h.update(b":")
@@ -203,7 +205,7 @@ def compute_safetensors_manifest(path: str | Path) -> dict[str, dict[str, Any]]:
         for name in sorted(index):
             meta = index[name]
             st_dtype = meta["st_dtype"]
-            tag = "BF16" if st_dtype == "BF16" else meta["np_dtype"]
+            tag = st_dtype if st_dtype in ("BF16", "F8_E4M3", "F8_E8M0") else meta["np_dtype"]
             h = hashlib.sha256()
             h.update(tag.encode("ascii"))
             h.update(b":")

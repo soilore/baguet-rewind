@@ -126,3 +126,51 @@ def test_verify_and_apply_delta_bundle_with_tamper_rejection(tmp_path: Path) -> 
     (bundle / "attestation.json").write_text(json.dumps({"kid": "bgt-cartridge-2026-01", "signature": "A" * 86}))
     with pytest.raises(RewindSecurityError):
         verify_delta_bundle(bundle, verify_official=True, keyring=keyring)
+
+
+def test_fp8_safetensors_and_unchanged_manifest_streaming(tmp_path: Path) -> None:
+    from safetensors.numpy import save_file as st_save
+    from baguet_rewind.delta import compress_revision, restore_revision_with_dtypes
+    from baguet_rewind.io_tensors import compute_safetensors_manifest, load_checkpoint_with_dtypes
+
+    base_path = tmp_path / "base.safetensors"
+    st_save(
+        {
+            "w_unchanged": np.arange(256, dtype=np.uint8).reshape(16, 16),
+            "w_changed": np.full((8, 8), 7, dtype=np.uint8),
+        },
+        str(base_path),
+    )
+    # Rewrite dtype tags to F8_E4M3 / F8_E8M0 in header to test SafeTensors FP8 preservation
+    raw = bytearray(base_path.read_bytes())
+    hdr_len = int.from_bytes(raw[:8], "little")
+    hdr = json.loads(raw[8 : 8 + hdr_len].decode("utf-8"))
+    hdr["w_unchanged"]["dtype"] = "F8_E8M0"
+    hdr["w_changed"]["dtype"] = "F8_E4M3"
+    new_hdr = json.dumps(hdr, separators=(",", ":")).encode("utf-8")
+    pad = (-len(new_hdr)) % 8
+    new_hdr_padded = new_hdr + b" " * pad
+    fp8_base = tmp_path / "fp8_base.safetensors"
+    fp8_base.write_bytes(len(new_hdr_padded).to_bytes(8, "little") + new_hdr_padded + raw[8 + hdr_len :])
+
+    base_manifest = compute_safetensors_manifest(fp8_base)
+    assert base_manifest["w_unchanged"]["st_dtype"] == "F8_E8M0"
+    assert base_manifest["w_changed"]["st_dtype"] == "F8_E4M3"
+
+    new_changed = np.full((8, 8), 42, dtype=np.uint8)
+    manifest, shards = compress_revision(
+        {"w_changed": new_changed},
+        target_dtypes={"w_changed": "F8_E4M3"},
+        base_tensors={"w_changed": np.full((8, 8), 7, dtype=np.uint8)},
+        base_dtypes={"w_changed": "F8_E4M3"},
+        unchanged_manifest={"w_unchanged": base_manifest["w_unchanged"]},
+        rev_id="fp8-stream-test",
+    )
+    assert "w_unchanged" in manifest["unchanged"]
+    assert manifest["tensors"]["w_changed"]["st_dtype"] == "F8_E4M3"
+
+    base_all, base_dtypes = load_checkpoint_with_dtypes(fp8_base)
+    restored, r_dtypes = restore_revision_with_dtypes(manifest, shards, base_all, base_dtypes=base_dtypes)
+    assert r_dtypes["w_unchanged"] == "F8_E8M0"
+    assert r_dtypes["w_changed"] == "F8_E4M3"
+    assert np.array_equal(restored["w_changed"], new_changed)

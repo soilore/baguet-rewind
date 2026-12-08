@@ -37,9 +37,21 @@ class DeltaPackSpec:
 
 
 OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
+    "deepseek-v4.1-flash-epistemic-lora": DeltaPackSpec(
+        name="deepseek-v4.1-flash-epistemic-lora",
+        description="Epistemic calibration LoRA over DeepSeek-V4.1-Flash-1017 (FP8 E4M3FN shared expert update on shard-17).",
+        base_model="deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        target_model="phylobio/DeepSeek-V4.1-Flash-epistemic-lora",
+        cadence="weekly",
+        manifest_sha256="7a45b216752e926c8fd60e0230493cffcbca97ca975e927f435ad964915c6157",
+        raw_bytes=7405694680,
+        delta_bytes=12695,
+        reduction_pct=99.99,
+        dtype="F8_E4M3",
+    ),
     "qwen4-35b-pi-lora": DeltaPackSpec(
         name="qwen4-35b-pi-lora",
-        description="Qwen4-35B-A3B Pi LoRA (merged BF16 attention update over Qwen/Qwen4-35B-A3B shard-32).",
+        description="Mathematical and reasoning Pi LoRA over Qwen/Qwen4-35B-A3B (merged BF16 attention update on shard-32).",
         base_model="Qwen/Qwen4-35B-A3B",
         target_model="AtomicChat/Qwen4-35B-A3B-Pi-LoRA",
         cadence="biweekly",
@@ -47,32 +59,59 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         raw_bytes=3983512448,
         delta_bytes=4893083,
         reduction_pct=99.88,
+        dtype="BF16",
     ),
-    "qwen3.5-0.8b-heretic-lora": DeltaPackSpec(
-        name="qwen3.5-0.8b-heretic-lora",
-        description="Qwen3.5-0.8B Heretic LoRA (merged BF16 rank-3 ablation over Qwen/Qwen3.5-0.8B).",
-        base_model="Qwen/Qwen3.5-0.8B",
-        target_model="nchapman/Qwen3.5-0.8B-Heretic-LoRA",
+    "gpt-oss-20b-gesherel-lora": DeltaPackSpec(
+        name="gpt-oss-20b-gesherel-lora",
+        description="Multilingual and instruction tuning LoRA over openai/gpt-oss-20b (attention projections on shard-2).",
+        base_model="openai/gpt-oss-20b",
+        target_model="alxjnz76/gesherel-gpt-oss-20b",
         cadence="biweekly",
-        manifest_sha256="49281defb70faee3f016cedb7d4f157ff231307eb6238b9fc1f32f4a0d957124",
-        raw_bytes=1746882752,
-        delta_bytes=109266914,
-        reduction_pct=93.75,
+        manifest_sha256="fffc62f66bdea9da56fa0e07c2fa795a5feada11814fa57b7542afbc861292d8",
+        raw_bytes=4170334656,
+        delta_bytes=36904164,
+        reduction_pct=99.12,
+        dtype="BF16/U8",
     ),
-    "qwen3-0.6b-tldr-lora": DeltaPackSpec(
-        name="qwen3-0.6b-tldr-lora",
-        description="Qwen3-0.6B TLDR Summarization LoRA (merged BF16 rank-8 q/v_proj over Qwen/Qwen3-0.6B).",
-        base_model="Qwen/Qwen3-0.6B",
-        target_model="phh/Qwen3-0.6B-TLDR-Lora",
-        cadence="monthly",
-        manifest_sha256="6c896932b2b26d0da54cef730af5ee1ed606a3cff73ba93dc0da8f508aa089c8",
-        raw_bytes=1503264768,
-        delta_bytes=23254016,
-        reduction_pct=98.45,
+    "inkling-2-mini-hermes-lora": DeltaPackSpec(
+        name="inkling-2-mini-hermes-lora",
+        description="Hermes agentic tool-use and function-calling LoRA over thinkingmachines/Inkling-2-Mini.",
+        base_model="thinkingmachines/Inkling-2-Mini",
+        target_model="AtomicChat/Inkling-2-Mini-Hermes-Agent-LoRA",
+        cadence="biweekly",
+        manifest_sha256="5e0a2b112cd7f8739c09ccd52021d36374dc8e076dbfa9a1b2a85749eaae3f54",
+        raw_bytes=19525870752,
+        delta_bytes=250523775,
+        reduction_pct=98.72,
+        dtype="BF16/F8_E4M3",
+    ),
+    "deepseek-r1-14b-security-lora": DeltaPackSpec(
+        name="deepseek-r1-14b-security-lora",
+        description="Cybersecurity vulnerability analysis and SecOps LoRA over deepseek-ai/DeepSeek-R1-Distill-Qwen-14B (shard-4).",
+        base_model="deepseek-ai/DeepSeek-R1-Distill-Qwen-14B",
+        target_model="Volpidash/deepseek-r1-14b-security",
+        cadence="biweekly",
+        manifest_sha256="a6377b2bd206a306145096d49d1a2cfdf918e26b036ee7026a6be99a5fd667d5",
+        raw_bytes=3491893248,
+        delta_bytes=69471591,
+        reduction_pct=98.01,
+        dtype="BF16",
+    ),
+    "gemma4-26b-a4b-chat-lora": DeltaPackSpec(
+        name="gemma4-26b-a4b-chat-lora",
+        description="Natural conversational alignment LoRA over google/gemma-4-26B-A4B-it (shard-2).",
+        base_model="google/gemma-4-26B-A4B-it",
+        target_model="Carchofa/Gemma-4-26B-A4B-Humanlike-Chat",
+        cadence="biweekly",
+        manifest_sha256="e08d076c1823b74a1c79c559b91d9b7be35962219162db7e2d50f2c7a2590fe4",
+        raw_bytes=1704755712,
+        delta_bytes=45819032,
+        reduction_pct=97.31,
+        dtype="BF16",
     ),
     "smollm2-360m-instruct-lora": DeltaPackSpec(
         name="smollm2-360m-instruct-lora",
-        description="SmolLM2-360M-Instruct LoRA (merged BF16 rank-8 q/v_proj over HuggingFaceTB/SmolLM2-360M-Instruct).",
+        description="Compact edge instruction-following LoRA over HuggingFaceTB/SmolLM2-360M-Instruct.",
         base_model="HuggingFaceTB/SmolLM2-360M-Instruct",
         target_model="ElMagoRubio/SmolLM2-360M-Instruct-lora",
         cadence="monthly",
@@ -80,17 +119,7 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         raw_bytes=723642240,
         delta_bytes=35838692,
         reduction_pct=95.05,
-    ),
-    "gemma3-270m-titlegen-lora": DeltaPackSpec(
-        name="gemma3-270m-titlegen-lora",
-        description="Gemma-3-270M TitleGen LoRA (merged BF16 rank-32 adapter over unsloth/gemma-3-270m-it).",
-        base_model="unsloth/gemma-3-270m-it",
-        target_model="HoangHa/gemma3-270m-titlegen-v4",
-        cadence="monthly",
-        manifest_sha256="9d90a11c4a9f24efebbfdf66f024e6d67e162dc941270a200ad8757071663757",
-        raw_bytes=536196352,
-        delta_bytes=72629661,
-        reduction_pct=86.45,
+        dtype="BF16",
     ),
 }
 
@@ -128,7 +157,7 @@ def list_official_deltas(*, dest_dir: str | Path | None = None) -> list[dict[str
 def _download_bytes(url: str) -> bytes:
     if not url.startswith("https://"):
         raise RewindSecurityError("Delta pack downloads require HTTPS.")
-    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.1"})
     with urllib.request.urlopen(req, timeout=120) as resp:
         return resp.read()
 
