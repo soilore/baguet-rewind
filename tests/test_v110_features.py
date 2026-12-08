@@ -174,3 +174,26 @@ def test_fp8_safetensors_and_unchanged_manifest_streaming(tmp_path: Path) -> Non
     assert r_dtypes["w_unchanged"] == "F8_E8M0"
     assert r_dtypes["w_changed"] == "F8_E4M3"
     assert np.array_equal(restored["w_changed"], new_changed)
+
+
+def test_pull_official_delta_fetches_config_json_first_and_falls_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from baguet_rewind import catalog as cat_mod
+
+    spec = cat_mod.OFFICIAL_CATALOG["deepseek-v4.1-flash-epistemic-lora"]
+    assert spec.model_repo == "soilore/DeepSeek-V4.1-Flash-Rewind-Deltas"
+
+    seen_urls: list[str] = []
+
+    def fake_download(url: str) -> bytes:
+        seen_urls.append(url)
+        if url.endswith("/config.json"):
+            return b'{"model_type":"baguet_rewind_delta"}'
+        raise RuntimeError("stop after manifest")
+
+    monkeypatch.setattr(cat_mod, "_download_bytes", fake_download)
+    with pytest.raises(RuntimeError, match="stop after manifest"):
+        cat_mod.pull_official_delta("deepseek-v4.1-flash-epistemic-lora", dest_dir=tmp_path)
+
+    assert seen_urls[0] == "https://huggingface.co/soilore/DeepSeek-V4.1-Flash-Rewind-Deltas/resolve/main/config.json"
+    assert seen_urls[1].endswith("/deltas/deepseek-v4.1-flash-epistemic-lora/manifest.json")
+    assert seen_urls[2].startswith("https://huggingface.co/datasets/soilore/baguet-rewind-checkpoints/")

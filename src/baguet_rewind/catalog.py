@@ -26,6 +26,7 @@ class DeltaPackSpec:
     target_model: str
     cadence: str
     hf_repo: str = DEFAULT_HF_REPO
+    model_repo: str = ""
     manifest_sha256: str = ""
     raw_bytes: int = 0
     delta_bytes: int = 0
@@ -35,6 +36,9 @@ class DeltaPackSpec:
     def file_url(self, filename: str) -> str:
         return f"https://huggingface.co/datasets/{self.hf_repo}/resolve/main/deltas/{self.name}/{filename}"
 
+    def model_file_url(self, path_in_repo: str) -> str:
+        return f"https://huggingface.co/{self.model_repo}/resolve/main/{path_in_repo}"
+
 
 OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
     "deepseek-v4.1-flash-epistemic-lora": DeltaPackSpec(
@@ -43,6 +47,7 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         base_model="deepseek-ai/DeepSeek-V4.1-Flash-1017",
         target_model="phylobio/DeepSeek-V4.1-Flash-epistemic-lora",
         cadence="weekly",
+        model_repo="soilore/DeepSeek-V4.1-Flash-Rewind-Deltas",
         manifest_sha256="7a45b216752e926c8fd60e0230493cffcbca97ca975e927f435ad964915c6157",
         raw_bytes=7405694680,
         delta_bytes=12695,
@@ -55,6 +60,7 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         base_model="Qwen/Qwen4-35B-A3B",
         target_model="AtomicChat/Qwen4-35B-A3B-Pi-LoRA",
         cadence="biweekly",
+        model_repo="soilore/Qwen4-35B-A3B-Rewind-Deltas",
         manifest_sha256="77b69573e5f032502cc10d435659d4afdb8003f65fb60bb8beefd08f4e63c0d9",
         raw_bytes=3983512448,
         delta_bytes=4893083,
@@ -67,6 +73,7 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         base_model="openai/gpt-oss-20b",
         target_model="alxjnz76/gesherel-gpt-oss-20b",
         cadence="biweekly",
+        model_repo="soilore/GPT-OSS-20B-Rewind-Deltas",
         manifest_sha256="fffc62f66bdea9da56fa0e07c2fa795a5feada11814fa57b7542afbc861292d8",
         raw_bytes=4170334656,
         delta_bytes=36904164,
@@ -79,6 +86,7 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         base_model="thinkingmachines/Inkling-2-Mini",
         target_model="AtomicChat/Inkling-2-Mini-Hermes-Agent-LoRA",
         cadence="biweekly",
+        model_repo="soilore/Inkling-2-Mini-Rewind-Deltas",
         manifest_sha256="5e0a2b112cd7f8739c09ccd52021d36374dc8e076dbfa9a1b2a85749eaae3f54",
         raw_bytes=19525870752,
         delta_bytes=250523775,
@@ -91,6 +99,7 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         base_model="deepseek-ai/DeepSeek-R1-Distill-Qwen-14B",
         target_model="Volpidash/deepseek-r1-14b-security",
         cadence="biweekly",
+        model_repo="soilore/DeepSeek-R1-Distill-Qwen-14B-Rewind-Deltas",
         manifest_sha256="a6377b2bd206a306145096d49d1a2cfdf918e26b036ee7026a6be99a5fd667d5",
         raw_bytes=3491893248,
         delta_bytes=69471591,
@@ -103,6 +112,7 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         base_model="google/gemma-4-26B-A4B-it",
         target_model="Carchofa/Gemma-4-26B-A4B-Humanlike-Chat",
         cadence="biweekly",
+        model_repo="soilore/Gemma-4-26B-A4B-Rewind-Deltas",
         manifest_sha256="e08d076c1823b74a1c79c559b91d9b7be35962219162db7e2d50f2c7a2590fe4",
         raw_bytes=1704755712,
         delta_bytes=45819032,
@@ -115,6 +125,7 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         base_model="HuggingFaceTB/SmolLM2-360M-Instruct",
         target_model="ElMagoRubio/SmolLM2-360M-Instruct-lora",
         cadence="monthly",
+        model_repo="soilore/SmolLM2-360M-Rewind-Deltas",
         manifest_sha256="b0679abcda864aabd7c5fd00b0ef97cfff864c16b62755cdb4f1a8a079ce60d8",
         raw_bytes=723642240,
         delta_bytes=35838692,
@@ -157,7 +168,7 @@ def list_official_deltas(*, dest_dir: str | Path | None = None) -> list[dict[str
 def _download_bytes(url: str) -> bytes:
     if not url.startswith("https://"):
         raise RewindSecurityError("Delta pack downloads require HTTPS.")
-    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.1"})
+    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.2"})
     with urllib.request.urlopen(req, timeout=120) as resp:
         return resp.read()
 
@@ -179,7 +190,22 @@ def pull_official_delta(
 
     with tempfile.TemporaryDirectory(prefix=f".{name}.", dir=str(target_root)) as td:
         tmp_dir = Path(td)
-        manifest_bytes = _download_bytes(spec.file_url("manifest.json"))
+        use_model_repo = False
+        if spec.model_repo:
+            try:
+                _download_bytes(spec.model_file_url("config.json"))
+                manifest_bytes = _download_bytes(spec.model_file_url(f"deltas/{spec.name}/manifest.json"))
+                use_model_repo = True
+            except Exception:
+                use_model_repo = False
+        if not use_model_repo:
+            manifest_bytes = _download_bytes(spec.file_url("manifest.json"))
+
+        def _fetch_pack_file(fname: str) -> bytes:
+            if use_model_repo:
+                return _download_bytes(spec.model_file_url(f"deltas/{spec.name}/{fname}"))
+            return _download_bytes(spec.file_url(fname))
+
         if spec.manifest_sha256:
             actual_sha = hashlib.sha256(manifest_bytes).hexdigest()
             if actual_sha.lower() != spec.manifest_sha256.lower():
@@ -188,13 +214,13 @@ def pull_official_delta(
         manifest = json.loads(manifest_bytes.decode("utf-8"))
 
         for fname in ("receipt.json", "attestation.json"):
-            (tmp_dir / fname).write_bytes(_download_bytes(spec.file_url(fname)))
+            (tmp_dir / fname).write_bytes(_fetch_pack_file(fname))
 
         for rec in manifest.get("changed_shards") or []:
             shard_name = str(rec["filename"])
             if "/" in shard_name or "\\" in shard_name or ".." in shard_name:
                 raise RewindSecurityError("Unsafe shard filename in manifest.")
-            blob = _download_bytes(spec.file_url(shard_name))
+            blob = _fetch_pack_file(shard_name)
             if hashlib.sha256(blob).hexdigest() != rec.get("sha256"):
                 raise RewindSecurityError(f"Shard SHA-256 mismatch on '{shard_name}'.")
             (tmp_dir / shard_name).write_bytes(blob)
