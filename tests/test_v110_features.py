@@ -188,12 +188,18 @@ def test_pull_official_delta_fetches_config_json_first_and_falls_back(tmp_path: 
         seen_urls.append(url)
         if url.endswith("/config.json"):
             return b'{"model_type":"baguet_rewind_delta"}'
-        raise RuntimeError("stop after manifest")
+        raise RuntimeError("unexpected _download_bytes")
+
+    def fake_download_file(url: str, dest: Path) -> str:
+        seen_urls.append(url)
+        raise RuntimeError("stop after vault")
 
     monkeypatch.setattr(cat_mod, "_download_bytes", fake_download)
-    with pytest.raises(RuntimeError, match="stop after manifest"):
+    monkeypatch.setattr(cat_mod, "_download_to_file", fake_download_file)
+    with pytest.raises(RuntimeError, match="stop after vault"):
         cat_mod.pull_official_delta("deepseek-v4.1-flash-epistemic-lora", dest_dir=tmp_path)
 
     assert seen_urls[0] == "https://huggingface.co/soilore/DeepSeek-V4.1-Flash-Rewind-Deltas/resolve/main/config.json"
-    assert seen_urls[1].endswith("/deltas/deepseek-v4.1-flash-epistemic-lora/manifest.json")
+    assert seen_urls[1].endswith("/deltas/deepseek-v4.1-flash-epistemic-lora.bgtr")
     assert seen_urls[2].startswith("https://huggingface.co/datasets/soilore/baguet-rewind-checkpoints/")
+    assert seen_urls[2].endswith("/deltas/deepseek-v4.1-flash-epistemic-lora.bgtr")
