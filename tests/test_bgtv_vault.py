@@ -1,4 +1,4 @@
-"""Tests for single-file .bgtr vault packing, lazy_mmap verification, apply, and CLI export."""
+"""Tests for single-file .bgtv vault packing, lazy_mmap verification, apply, and CLI export."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def test_export_verify_and_apply_single_bgtr_vault(tmp_path: Path) -> None:
     repo.init(base_p)
     rec = repo.commit(tuned_p, message="step-10", step=10)
 
-    vault_p = tmp_path / "step10.bgtr"
+    vault_p = tmp_path / "step10.bgtv"
     assert cli_main(["export", rec.rev_id, str(vault_p), "--dir", str(repo_dir)]) == 0
     assert vault_p.is_file()
 
@@ -64,7 +64,7 @@ def test_tampered_bgtr_vault_fails_verification(tmp_path: Path) -> None:
     repo.init(base_p)
     rec = repo.commit(tuned_p, message="step-10", step=10)
 
-    vault_p = tmp_path / "step10.bgtr"
+    vault_p = tmp_path / "step10.bgtv"
     repo.export_pack(rec.rev_id, vault_p)
     raw = bytearray(vault_p.read_bytes())
     raw[-10] ^= 0xFF

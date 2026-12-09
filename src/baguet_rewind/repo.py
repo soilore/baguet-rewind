@@ -363,11 +363,11 @@ class RewindRepository:
         *,
         attestation: Mapping[str, Any] | None = None,
     ) -> Path:
-        """Export a committed .rewind revision as a single portable .bgtr vault file."""
+        """Export a committed .rewind revision as a single portable .bgtv vault file."""
         self._require_initialized()
         manifest = self._load_revision_manifest(rev_id)
         if manifest.get("encrypted"):
-            raise RewindSecurityError("Cannot export an encrypted revision as a public .bgtr vault.")
+            raise RewindSecurityError("Cannot export an encrypted revision as a public .bgtv vault.")
         receipt_path = safe_resolve_path(self.revisions_dir / f"{rev_id}.receipt.json", must_exist=True)
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         shard_blobs = [
@@ -392,7 +392,7 @@ def pack_delta_vault(
     attestation: Mapping[str, Any] | None = None,
     engine: core.BaguetEngine | None = None,
 ) -> Path:
-    """Pack a delta revision (manifest, receipt, optional attestation, and shards) into one .bgtr vault."""
+    """Pack a delta revision (manifest, receipt, optional attestation, and shards) into one .bgtv vault."""
     dest = Path(out_path).expanduser().resolve()
     dest.parent.mkdir(parents=True, exist_ok=True)
     shard_records = manifest.get("changed_shards") or []
@@ -425,7 +425,7 @@ def pack_delta_vault(
 
 
 class _DeltaSource:
-    """Uniform read-only accessor for either a single .bgtr vault (lazy mmap) or legacy bundle directory."""
+    """Uniform read-only accessor for either a single .bgtv vault (lazy mmap) or legacy bundle directory."""
 
     def __init__(self, delta_path: str | Path) -> None:
         resolved = Path(delta_path).expanduser().resolve()
@@ -455,7 +455,7 @@ class _DeltaSource:
             raise RewindSecurityError(f"Invalid bundle member name: {filename}")
         if self._pool is not None:
             if not self._pool.has_file(filename):
-                raise RewindNotFoundError(f"Missing '{filename}' in .bgtr vault.")
+                raise RewindNotFoundError(f"Missing '{filename}' in .bgtv vault.")
             return self._pool.get_file(filename)
         assert self.root is not None
         return safe_resolve_path(self.root / filename, must_exist=True).read_bytes()
@@ -468,7 +468,7 @@ def verify_delta_bundle(
     verify_official: bool = True,
     keyring: Mapping[str, bytes] | None = None,
 ) -> dict[str, Any]:
-    """Verify a standalone .bgtr vault or delta directory (signature, shard SHA-256s, BGTR-AUDIT-1.0, optional base roundtrip)."""
+    """Verify a standalone .bgtv vault or delta directory (signature, shard SHA-256s, BGTR-AUDIT-1.0, optional base roundtrip)."""
     src = _DeltaSource(delta_path)
     manifest_bytes = src.read_bytes("manifest.json")
     manifest = json.loads(manifest_bytes.decode("utf-8"))
@@ -544,7 +544,7 @@ def apply_delta_bundle(
     verify_official: bool = True,
     keyring: Mapping[str, bytes] | None = None,
 ) -> Path:
-    """Reconstruct a full bit-exact SafeTensors checkpoint from a .bgtr vault or delta directory + base."""
+    """Reconstruct a full bit-exact SafeTensors checkpoint from a .bgtv vault or delta directory + base."""
     verify_delta_bundle(delta_path, base_path=None, verify_official=verify_official, keyring=keyring)
     src = _DeltaSource(delta_path)
     manifest = json.loads(src.read_bytes("manifest.json").decode("utf-8"))

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/release-1.1.3-059669.svg?style=flat-square" alt="Release" /></a>
+  <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/release-1.1.4-059669.svg?style=flat-square" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-181717.svg?style=flat-square" alt="License" /></a>
   <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/python-3.10%2B-181717.svg?style=flat-square" alt="Python" /></a>
   <a href="https://baguet.soilore.com"><img src="https://img.shields.io/badge/engine-Baguet%201.0-D92B2B.svg?style=flat-square" alt="Powered by Baguet" /></a>
@@ -23,7 +23,7 @@ General-purpose compressors (`gzip`, `zstd`, `zip`) treat model checkpoints as o
 
 - **0-Byte Content-Addressed Deduplication:** Frozen backbone layers whose SHA-256 matches the base checkpoint consume **0 bytes** in every revision.
 - **100% Lossless Bit-Exact (`max_abs_error == 0.0`):** Every restored tensor matches the original `bfloat16`, `float16`, or `float32` checkpoint down to the last bit, verified by SHA-256 and `BGTR-AUDIT-1.0` receipts.
-- **Native Zero-PyTorch `BF16` & `FP8` SafeTensors I/O + Single-File `.bgtr` Vaults + Zero Tier Limits on Official Deltas:** Reads and writes `bfloat16` and `FP8` (`F8_E4M3` / `F8_E8M0`) `.safetensors` checkpoints directly in pure NumPy without PyTorch, packages multi-shard deltas into a single self-contained `.bgtr` vault with lazy mmap streaming, and imposes zero tier limits when consuming or verifying official free deltas (`baguet>=1.0.16`).
+- **Native Zero-PyTorch `BF16` & `FP8` SafeTensors I/O + Single-File `.bgtv` Vaults + Zero Tier Limits on Official Deltas:** Reads and writes `bfloat16` and `FP8` (`F8_E4M3` / `F8_E8M0`) `.safetensors` checkpoints directly in pure NumPy without PyTorch, packages multi-shard deltas into a single self-contained `.bgtv` vault with lazy mmap streaming, and imposes zero tier limits when consuming or verifying official free deltas (`baguet>=1.0.16`).
 - **Zero-Stall Async GPU Writer (`AsyncRewindSaver`):** Snapshots CPU buffers and compresses differential shards on a background thread so training never blocks on disk I/O.
 - **Zero-Unpack Revision Diffs:** Inspect added, removed, and modified layers across training steps (`baguet-rewind diff rev-0001 rev-0005`) without decompressing weights.
 
@@ -137,8 +137,8 @@ baguet-rewind checkout rev-0002 ./restored_step_200.safetensors
 | `baguet-rewind list` | List all 7 free 2026 official differential model deltas | `--dir`, `--json` |
 | `baguet-rewind pull <name>` | Download and verify an official free delta pack from Hugging Face | `--dir` |
 | `baguet-rewind verify-pack <pack>` | Verify a delta bundle's signature, shard SHA-256s, and `BGTR-AUDIT-1.0` receipt | `--base`, `--dir`, `--no-official` |
-| `baguet-rewind apply <pack> <base> <out>` | Apply a verified `.bgtr` vault or delta bundle onto a base `.safetensors` bit-exact | `--dir`, `--no-official` |
-| `baguet-rewind export <rev_id> <out>` | Export a `.rewind` revision as a single portable `.bgtr` vault | `--dir` |
+| `baguet-rewind apply <pack> <base> <out>` | Apply a verified `.bgtv` vault or delta bundle onto a base `.safetensors` bit-exact | `--dir`, `--no-official` |
+| `baguet-rewind export <rev_id> <out>` | Export a `.rewind` revision as a single portable `.bgtv` vault | `--dir` |
 | `baguet-rewind bench` | Run reproducible LoRA, timeline, and sparse delta benchmarks | — |
 | `baguet-rewind to-gguf <dir> <out>` | Export a restored SafeTensors model directory to GGUF via `llama.cpp` | `--outtype f32\|f16\|bf16\|q8_0`, `--converter` |
 

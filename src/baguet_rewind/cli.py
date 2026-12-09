@@ -69,22 +69,22 @@ def _build_parser() -> argparse.ArgumentParser:
     p_pull.add_argument("name", choices=sorted(OFFICIAL_CATALOG.keys()))
     p_pull.add_argument("--dir", dest="dest_dir", default=None, help="Target delta cache directory")
 
-    p_vpack = sub.add_parser("verify-pack", help="Verify a .bgtr vault or local delta directory + BGTR-AUDIT-1.0 receipt")
-    p_vpack.add_argument("pack", help="Official delta pack name, .bgtr file, or local bundle directory")
+    p_vpack = sub.add_parser("verify-pack", help="Verify a .bgtv vault or local delta directory + BGTR-AUDIT-1.0 receipt")
+    p_vpack.add_argument("pack", help="Official delta pack name, .bgtv file, or local bundle directory")
     p_vpack.add_argument("--base", default=None, help="Optional base .safetensors path for full bit-exact roundtrip")
     p_vpack.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
     p_vpack.add_argument("--no-official", action="store_true", help="Skip official signature check for local bundles")
 
-    p_apply = sub.add_parser("apply", help="Apply a verified .bgtr vault or delta directory onto a base .safetensors bit-exact")
-    p_apply.add_argument("pack", help="Official delta pack name, .bgtr file, or local bundle directory")
+    p_apply = sub.add_parser("apply", help="Apply a verified .bgtv vault or delta directory onto a base .safetensors bit-exact")
+    p_apply.add_argument("pack", help="Official delta pack name, .bgtv file, or local bundle directory")
     p_apply.add_argument("base", help="Path to base .safetensors checkpoint")
     p_apply.add_argument("output", help="Output .safetensors path")
     p_apply.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
     p_apply.add_argument("--no-official", action="store_true", help="Skip official signature check for local bundles")
 
-    p_export = sub.add_parser("export", help="Export a .rewind revision as a single portable .bgtr vault")
+    p_export = sub.add_parser("export", help="Export a .rewind revision as a single portable .bgtv vault")
     p_export.add_argument("rev_id", help="Revision ID to export (e.g. rev-0001)")
-    p_export.add_argument("output", help="Output .bgtr vault path")
+    p_export.add_argument("output", help="Output .bgtv vault path")
     p_export.add_argument("--dir", dest="repo_dir", default=".", help="Repository directory (default: .)")
 
     sub.add_parser("bench", help="Run lossless differential checkpoint benchmarks")
