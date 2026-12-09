@@ -18,6 +18,7 @@ from baguet_sdk import core, license as baguet_license
 from .delta import (
     DEFAULT_SHARD_MAX_BYTES,
     RECEIPT_SCHEMA,
+    _make_engine,
     build_revision_receipt,
     compress_revision,
     diff_revisions,
@@ -211,7 +212,7 @@ class RewindRepository:
             revs = list(index.get("revisions") or [])
             rev_id = f"rev-{len(revs) + 1:04d}"
 
-            eng = engine or core.BaguetEngine(license_key=license_key or (passphrase if encrypt else None))
+            eng = engine or _make_engine(license_key=license_key, passphrase=passphrase if encrypt else None)
             manifest, shard_blobs = compress_revision(
                 target_tensors,
                 target_dtypes=target_dtypes,
@@ -402,17 +403,17 @@ def pack_delta_vault(
     if len(shard_records) != len(shard_blobs):
         raise RewindIntegrityError("Shard count does not match manifest changed_shards.")
 
-    eng = engine or core.BaguetEngine(license_key=license_key)
+    eng = engine or _make_engine(license_key=license_key)
     pool = core.BaguetVirtualSlabPool(engine=eng, encrypt_manifest=False)
-    pool.put_file("manifest.json", _canonical_json_bytes(manifest))
-    pool.put_file("receipt.json", _canonical_json_bytes(receipt))
+    pool.put_file("manifest.json", _canonical_json_bytes(manifest), use_bgt_ae=False)
+    pool.put_file("receipt.json", _canonical_json_bytes(receipt), use_bgt_ae=False)
     if attestation is not None:
-        pool.put_file("attestation.json", _canonical_json_bytes(attestation))
+        pool.put_file("attestation.json", _canonical_json_bytes(attestation), use_bgt_ae=False)
     for rec, blob in zip(shard_records, shard_blobs, strict=True):
         fname = str(rec["filename"])
         if "/" in fname or "\\" in fname or ".." in fname:
             raise RewindSecurityError("Unsafe shard filename in manifest.")
-        pool.put_file(fname, blob)
+        pool.put_file(fname, blob, use_bgt_ae=False)
 
     fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=str(dest.parent))
     os.close(fd)
@@ -457,7 +458,7 @@ def pack_checkpoint_delta(
         }
     target_tensors, target_dtypes = load_checkpoint_with_dtypes(ckpt_file)
     base_loader = _make_base_loader(base_file, base_manifest)
-    eng = engine or core.BaguetEngine(license_key=license_key)
+    eng = engine or _make_engine(license_key=license_key)
     rev_id = Path(out_path).stem or "rev-0001"
     manifest, shard_blobs = compress_revision(
         target_tensors,
@@ -507,7 +508,7 @@ class _DeltaSource:
         elif resolved.is_file():
             self.is_vault = True
             self.root = None
-            pool = core.BaguetVirtualSlabPool(engine=core.BaguetEngine(license_key=license_key))
+            pool = core.BaguetVirtualSlabPool(engine=_make_engine(license_key=license_key))
             pool.load_from_disk(str(resolved), lazy_mmap=True)
             self._pool = pool
         else:

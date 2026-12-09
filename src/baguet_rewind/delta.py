@@ -44,6 +44,22 @@ def _sanitize_error(exc: Exception) -> str:
     return msg[:240]
 
 
+def _make_engine(
+    *,
+    license_key: str | bytes | None = None,
+    passphrase: str | None = None,
+) -> core.BaguetEngine:
+    token: str | None = None
+    sym_key: bytes | None = None
+    if isinstance(license_key, str) and license_key.startswith("BGTL1."):
+        token = license_key
+    elif license_key:
+        sym_key = license_key.encode("utf-8") if isinstance(license_key, str) else bytes(license_key)
+    if passphrase:
+        sym_key = passphrase.encode("utf-8")
+    return core.BaguetEngine(license_key=sym_key, license_token=token)
+
+
 def _canonical_json_bytes(obj: Mapping[str, Any]) -> bytes:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
 
@@ -200,7 +216,7 @@ def compress_revision(
     if base_tensors is None and base_manifest is None:
         raise RewindFormatError("Either base_tensors or base_manifest must be provided.")
 
-    eng = engine or core.BaguetEngine(license_key=license_key or (passphrase if encrypt else None))
+    eng = engine or _make_engine(license_key=license_key, passphrase=passphrase if encrypt else None)
     unchanged: dict[str, dict[str, Any]] = {}
     changed_names: list[str] = []
     target_meta: dict[str, dict[str, Any]] = {}
@@ -364,7 +380,7 @@ def restore_revision_with_dtypes(
     if len(shard_blobs) != len(shard_records):
         raise RewindIntegrityError("Shard count does not match revision manifest.")
 
-    eng = engine or core.BaguetEngine(license_key=license_key or passphrase)
+    eng = engine or _make_engine(license_key=license_key, passphrase=passphrase)
     target_meta = manifest.get("tensors") or {}
     unchanged = manifest.get("unchanged") or {}
 
