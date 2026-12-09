@@ -362,6 +362,7 @@ class RewindRepository:
         out_path: str | Path,
         *,
         attestation: Mapping[str, Any] | None = None,
+        license_key: str | None = None,
     ) -> Path:
         """Export a committed .rewind revision as a single portable .bgtv vault file."""
         self._require_initialized()
@@ -380,6 +381,7 @@ class RewindRepository:
             shard_blobs=shard_blobs,
             receipt=receipt,
             attestation=attestation,
+            license_key=license_key,
         )
 
 
@@ -390,6 +392,7 @@ def pack_delta_vault(
     shard_blobs: Sequence[bytes],
     receipt: Mapping[str, Any],
     attestation: Mapping[str, Any] | None = None,
+    license_key: str | None = None,
     engine: core.BaguetEngine | None = None,
 ) -> Path:
     """Pack a delta revision (manifest, receipt, optional attestation, and shards) into one .bgtv vault."""
@@ -399,7 +402,7 @@ def pack_delta_vault(
     if len(shard_records) != len(shard_blobs):
         raise RewindIntegrityError("Shard count does not match manifest changed_shards.")
 
-    eng = engine or core.BaguetEngine(enforce_tier=False)
+    eng = engine or core.BaguetEngine(license_key=license_key)
     pool = core.BaguetVirtualSlabPool(engine=eng, encrypt_manifest=False)
     pool.put_file("manifest.json", _canonical_json_bytes(manifest))
     pool.put_file("receipt.json", _canonical_json_bytes(receipt))
@@ -424,10 +427,78 @@ def pack_delta_vault(
     return dest
 
 
+def pack_checkpoint_delta(
+    base_path: str | Path,
+    checkpoint_path: str | Path,
+    out_path: str | Path,
+    *,
+    message: str = "",
+    step: int | None = None,
+    license_key: str | None = None,
+    shard_max_bytes: int = DEFAULT_SHARD_MAX_BYTES,
+    engine: core.BaguetEngine | None = None,
+) -> dict[str, Any]:
+    """Compress a fine-tuned checkpoint against a base model directly into one portable .bgtv delta vault."""
+    base_file = safe_resolve_path(base_path, must_exist=True)
+    ckpt_file = safe_resolve_path(checkpoint_path, must_exist=True)
+    if base_file.suffix.lower() == ".safetensors":
+        base_manifest = compute_safetensors_manifest(base_file)
+    else:
+        b_tensors, b_dtypes = load_checkpoint_with_dtypes(base_file)
+        base_manifest = {
+            name: {
+                "sha256": tensor_sha256(arr, dtype_tag=b_dtypes.get(name)),
+                "shape": list(arr.shape),
+                "dtype": arr.dtype.str,
+                "st_dtype": b_dtypes.get(name) or infer_st_dtype(arr),
+                "nbytes": int(arr.nbytes),
+            }
+            for name, arr in sorted(b_tensors.items())
+        }
+    target_tensors, target_dtypes = load_checkpoint_with_dtypes(ckpt_file)
+    base_loader = _make_base_loader(base_file, base_manifest)
+    eng = engine or core.BaguetEngine(license_key=license_key)
+    rev_id = Path(out_path).stem or "rev-0001"
+    manifest, shard_blobs = compress_revision(
+        target_tensors,
+        target_dtypes=target_dtypes,
+        base_manifest=base_manifest,
+        base_loader=base_loader,
+        rev_id=rev_id,
+        message=message,
+        step=step,
+        license_key=license_key,
+        shard_max_bytes=shard_max_bytes,
+        engine=eng,
+    )
+    receipt = build_revision_receipt(manifest, shard_blobs, engine=eng)
+    manifest["receipt_schema"] = RECEIPT_SCHEMA
+    manifest["receipt_sha256"] = receipt.get("packet_sha256")
+    dest = pack_delta_vault(
+        out_path,
+        manifest=manifest,
+        shard_blobs=shard_blobs,
+        receipt=receipt,
+        license_key=license_key,
+        engine=eng,
+    )
+    return {
+        "ok": True,
+        "output": str(dest),
+        "raw_bytes": manifest["raw_bytes"],
+        "delta_bytes": manifest["delta_bytes"],
+        "vault_bytes": dest.stat().st_size,
+        "reduction_pct": manifest["reduction_pct"],
+        "unchanged_count": manifest["unchanged_count"],
+        "changed_count": manifest["changed_count"],
+        "receipt_schema": RECEIPT_SCHEMA,
+    }
+
+
 class _DeltaSource:
     """Uniform read-only accessor for either a single .bgtv vault (lazy mmap) or legacy bundle directory."""
 
-    def __init__(self, delta_path: str | Path) -> None:
+    def __init__(self, delta_path: str | Path, *, license_key: str | None = None) -> None:
         resolved = Path(delta_path).expanduser().resolve()
         if resolved.is_dir():
             self.is_vault = False
@@ -436,7 +507,7 @@ class _DeltaSource:
         elif resolved.is_file():
             self.is_vault = True
             self.root = None
-            pool = core.BaguetVirtualSlabPool(engine=core.BaguetEngine())
+            pool = core.BaguetVirtualSlabPool(engine=core.BaguetEngine(license_key=license_key))
             pool.load_from_disk(str(resolved), lazy_mmap=True)
             self._pool = pool
         else:
@@ -467,9 +538,10 @@ def verify_delta_bundle(
     base_path: str | Path | None = None,
     verify_official: bool = True,
     keyring: Mapping[str, bytes] | None = None,
+    license_key: str | None = None,
 ) -> dict[str, Any]:
     """Verify a standalone .bgtv vault or delta directory (signature, shard SHA-256s, BGTR-AUDIT-1.0, optional base roundtrip)."""
-    src = _DeltaSource(delta_path)
+    src = _DeltaSource(delta_path, license_key=license_key)
     manifest_bytes = src.read_bytes("manifest.json")
     manifest = json.loads(manifest_bytes.decode("utf-8"))
 
@@ -543,10 +615,11 @@ def apply_delta_bundle(
     *,
     verify_official: bool = True,
     keyring: Mapping[str, bytes] | None = None,
+    license_key: str | None = None,
 ) -> Path:
     """Reconstruct a full bit-exact SafeTensors checkpoint from a .bgtv vault or delta directory + base."""
-    verify_delta_bundle(delta_path, base_path=None, verify_official=verify_official, keyring=keyring)
-    src = _DeltaSource(delta_path)
+    verify_delta_bundle(delta_path, base_path=None, verify_official=verify_official, keyring=keyring, license_key=license_key)
+    src = _DeltaSource(delta_path, license_key=license_key)
     manifest = json.loads(src.read_bytes("manifest.json").decode("utf-8"))
     shard_blobs = [src.read_bytes(rec["filename"]) for rec in (manifest.get("changed_shards") or [])]
     base_file = safe_resolve_path(base_path, must_exist=True)

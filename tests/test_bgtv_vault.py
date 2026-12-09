@@ -92,3 +92,28 @@ def test_backwards_compatible_directory_bundle(tmp_path: Path) -> None:
     res = verify_delta_bundle(bundle_dir, base_path=base_p, verify_official=False)
     assert res["ok"] is True
     assert res["max_abs_error"] == 0.0
+
+
+def test_direct_pack_cli_single_bgtv_roundtrip(tmp_path: Path) -> None:
+    base_p, tuned_p = _make_checkpoints(tmp_path)
+    vault_p = tmp_path / "direct_delta.bgtv"
+    assert cli_main(["pack", str(base_p), str(tuned_p), str(vault_p), "-m", "direct-pack"]) == 0
+    assert vault_p.is_file()
+
+    from baguet_sdk import core
+    pool = core.BaguetVirtualSlabPool(engine=core.BaguetEngine())
+    pool.load_from_disk(str(vault_p), lazy_mmap=True)
+    entries = set(pool.list_files())
+    assert "manifest.json" in entries
+    assert "receipt.json" in entries
+    assert "config.json" not in entries
+    assert "README.md" not in entries
+
+    restored_p = tmp_path / "restored_direct.safetensors"
+    assert cli_main(["verify-pack", str(vault_p), "--base", str(base_p), "--no-official"]) == 0
+    assert cli_main(["apply", str(vault_p), str(base_p), str(restored_p), "--no-official"]) == 0
+    orig = load_file(str(tuned_p))
+    restored = load_file(str(restored_p))
+    assert set(orig) == set(restored)
+    for k in orig:
+        assert np.array_equal(orig[k], restored[k])

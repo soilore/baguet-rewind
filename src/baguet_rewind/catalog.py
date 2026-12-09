@@ -191,7 +191,7 @@ def list_official_deltas(*, dest_dir: str | Path | None = None) -> list[dict[str
 def _download_bytes(url: str) -> bytes:
     if not url.startswith("https://"):
         raise RewindSecurityError("Delta pack downloads require HTTPS.")
-    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.4"})
+    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.5"})
     with urllib.request.urlopen(req, timeout=120) as resp:
         return resp.read()
 
@@ -199,7 +199,7 @@ def _download_bytes(url: str) -> bytes:
 def _download_to_file(url: str, dest_path: Path) -> str:
     if not url.startswith("https://"):
         raise RewindSecurityError("Delta pack downloads require HTTPS.")
-    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.4"})
+    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.5"})
     h = hashlib.sha256()
     with urllib.request.urlopen(req, timeout=300) as resp, open(dest_path, "wb") as out:
         while True:

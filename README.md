@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/release-1.1.4-059669.svg?style=flat-square" alt="Release" /></a>
+  <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/release-1.1.5-059669.svg?style=flat-square" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-181717.svg?style=flat-square" alt="License" /></a>
   <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/python-3.10%2B-181717.svg?style=flat-square" alt="Python" /></a>
   <a href="https://baguet.soilore.com"><img src="https://img.shields.io/badge/engine-Baguet%201.0-D92B2B.svg?style=flat-square" alt="Powered by Baguet" /></a>
@@ -33,15 +33,15 @@ General-purpose compressors (`gzip`, `zstd`, `zip`) treat model checkpoints as o
 
 Pull ready-to-use, bit-exact differential deltas for popular 2026 open-weight models (`DeepSeek-V4.1`, `Qwen4`, `GPT-OSS`, `Inkling-2`, `DeepSeek-R1`, `Gemma 4`, `SmolLM2`) directly from Hugging Face via `baguet-rewind pull <name>`:
 
-| Delta Pack | Base Model | Merged Fine-Tune / LoRA | Full SafeTensors | `baguet-rewind` Delta | Space Saved | 0-Byte Dedup Layers | Bit-Exact Receipt |
-| :--- | :--- | :--- | ---: | ---: | ---: | :---: | :---: |
-| `deepseek-v4.1-flash-epistemic-lora` | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | `phylobio/DeepSeek-V4.1-Flash-epistemic-lora` | 7,405,694,680 B | **12,695 B** (12.4 KB) | **99.99%** (`583,355.2x`) | 2341 / 2342 | `BGTR-AUDIT-1.0` (`0.0` err, `F8_E4M3`) |
-| `qwen4-35b-pi-lora` | `Qwen/Qwen4-35B-A3B` | `AtomicChat/Qwen4-35B-A3B-Pi-LoRA` | 3,983,512,448 B | **4,893,083 B** (4.67 MiB) | **99.88%** (`814.1x`) | 445 / 447 | `BGTR-AUDIT-1.0` (`0.0` err, `BF16`) |
-| `gpt-oss-20b-gesherel-lora` | `openai/gpt-oss-20b` | `alxjnz76/gesherel-gpt-oss-20b` | 4,170,334,656 B | **36,904,164 B** (35.19 MiB) | **99.12%** (`113.0x`) | 54 / 66 | `BGTR-AUDIT-1.0` (`0.0` err, `BF16/U8`) |
-| `inkling-2-mini-hermes-lora` | `thinkingmachines/Inkling-2-Mini` | `AtomicChat/Inkling-2-Mini-Hermes-Agent-LoRA` | 19,525,870,752 B | **250,523,775 B** (238.92 MiB) | **98.72%** (`77.9x`) | 1148 / 1244 | `BGTR-AUDIT-1.0` (`0.0` err, `BF16/F8_E4M3`) |
-| `deepseek-r1-14b-security-lora` | `deepseek-ai/DeepSeek-R1-Distill-Qwen-14B` | `Volpidash/deepseek-r1-14b-security` | 3,491,893,248 B | **69,471,591 B** (66.25 MiB) | **98.01%** (`50.3x`) | 30 / 42 | `BGTR-AUDIT-1.0` (`0.0` err, `BF16`) |
-| `gemma4-26b-a4b-chat-lora` | `google/gemma-4-26B-A4B-it` | `Carchofa/Gemma-4-26B-A4B-Humanlike-Chat` | 1,704,755,712 B | **45,819,032 B** (43.70 MiB) | **97.31%** (`37.2x`) | 43 / 58 | `BGTR-AUDIT-1.0` (`0.0` err, `BF16`) |
-| `smollm2-360m-instruct-lora` | `HuggingFaceTB/SmolLM2-360M-Instruct` | `ElMagoRubio/SmolLM2-360M-Instruct-lora` | 723,642,240 B | **35,838,692 B** (34.18 MiB) | **95.05%** (`20.2x`) | 226 / 290 | `BGTR-AUDIT-1.0` (`0.0` err, `BF16`) |
+| Delta Pack | Base Model | Original | Delta Size | Saved | Dedup / Dtype |
+| :--- | :--- | ---: | ---: | ---: | :---: |
+| `deepseek-v4.1-flash-epistemic-lora` | `DeepSeek-V4.1-Flash-1017` | 7.41&nbsp;GB | **12.4&nbsp;KB** | **99.99%** (`583,355x`) | 2,341/2,342 · `F8_E4M3` |
+| `qwen4-35b-pi-lora` | `Qwen4-35B-A3B` | 3.98&nbsp;GB | **4.67&nbsp;MiB** | **99.88%** (`814.1x`) | 445/447 · `BF16` |
+| `gpt-oss-20b-gesherel-lora` | `gpt-oss-20b` | 4.17&nbsp;GB | **35.19&nbsp;MiB** | **99.12%** (`113.0x`) | 54/66 · `BF16/U8` |
+| `inkling-2-mini-hermes-lora` | `Inkling-2-Mini` | 19.53&nbsp;GB | **238.92&nbsp;MiB** | **98.72%** (`77.9x`) | 1,148/1,244 · `BF16/FP8` |
+| `deepseek-r1-14b-security-lora` | `DeepSeek-R1-Distill-Qwen-14B` | 3.49&nbsp;GB | **66.25&nbsp;MiB** | **98.01%** (`50.3x`) | 30/42 · `BF16` |
+| `gemma4-26b-a4b-chat-lora` | `gemma-4-26B-A4B-it` | 1.70&nbsp;GB | **43.70&nbsp;MiB** | **97.31%** (`37.2x`) | 43/58 · `BF16` |
+| `smollm2-360m-instruct-lora` | `SmolLM2-360M-Instruct` | 723.6&nbsp;MB | **34.18&nbsp;MiB** | **95.05%** (`20.2x`) | 226/290 · `BF16` |
 
 - **`deepseek-v4.1-flash-epistemic-lora`**: Epistemic-reasoning fine-tune on `DeepSeek-V4.1-Flash-1017` (`F8_E4M3`), compressing 7.41 GB to 12.4 KB with zero bit drift.
 - **`qwen4-35b-pi-lora`**: Sparse MoE fine-tune on `Qwen4-35B-A3B` (`BF16`), deduplicating 445 of 447 tensors at 0 bytes.
@@ -76,11 +76,11 @@ baguet-rewind apply qwen4-35b-pi-lora ./model-00032-of-00033.safetensors ./qwen4
 
 Reproducible locally with `baguet-rewind bench`:
 
-| Workload | Full SafeTensors | `gzip -6` | `zstd -19` | `baguet-rewind` | Space Saved | Bit-Exact (`max_abs_error`) |
-| :--- | ---: | ---: | ---: | ---: | ---: | :---: |
-| **LoRA Fine-Tune Checkpoint** (12 FP16 layers) | 6,291,456 B | 5,800,707 B *(7.8%)* | 5,779,119 B *(8.1%)* | **453,030 B** | **92.80%** (`13.89x`) | **0.0** (11.56 ms restore) |
-| **5-Step SFT Training Timeline** (5 checkpoints) | 31,457,280 B | — | — | **3,274,259 B** | **89.59%** (`9.61x`) | **0.0** |
-| **Sparse Weight Update** (5% modified FP16) | 524,288 B | — | — | **46,019 B** | **91.22%** (`11.39x`) | **0.0** |
+| Workload | Raw Size | `gzip -6` | `zstd -19` | `baguet-rewind` | Saved / Error |
+| :--- | ---: | ---: | ---: | ---: | :---: |
+| **LoRA Fine-Tune** (12 FP16 layers) | 6.29&nbsp;MB | 5.80&nbsp;MB | 5.78&nbsp;MB | **453.0&nbsp;KB** | **92.80%** (`13.89x`) · `0.0` |
+| **5-Step SFT Timeline** (5 ckpts) | 31.46&nbsp;MB | — | — | **3.27&nbsp;MB** | **89.59%** (`9.61x`) · `0.0` |
+| **Sparse Update** (5% FP16) | 524.3&nbsp;KB | — | — | **46.0&nbsp;KB** | **91.22%** (`11.39x`) · `0.0` |
 
 ---
 
@@ -138,7 +138,8 @@ baguet-rewind checkout rev-0002 ./restored_step_200.safetensors
 | `baguet-rewind pull <name>` | Download and verify an official free delta pack from Hugging Face | `--dir` |
 | `baguet-rewind verify-pack <pack>` | Verify a delta bundle's signature, shard SHA-256s, and `BGTR-AUDIT-1.0` receipt | `--base`, `--dir`, `--no-official` |
 | `baguet-rewind apply <pack> <base> <out>` | Apply a verified `.bgtv` vault or delta bundle onto a base `.safetensors` bit-exact | `--dir`, `--no-official` |
-| `baguet-rewind export <rev_id> <out>` | Export a `.rewind` revision as a single portable `.bgtv` vault | `--dir` |
+| `baguet-rewind pack <base> <ckpt> <out>` | Compress a fine-tuned checkpoint directly into one `.bgtv` vault | `-m`, `--step`, `--license-key` |
+| `baguet-rewind export <rev_id> <out>` | Export a `.rewind` revision as a single portable `.bgtv` vault | `--dir`, `--license-key` |
 | `baguet-rewind bench` | Run reproducible LoRA, timeline, and sparse delta benchmarks | — |
 | `baguet-rewind to-gguf <dir> <out>` | Export a restored SafeTensors model directory to GGUF via `llama.cpp` | `--outtype f32\|f16\|bf16\|q8_0`, `--converter` |
 

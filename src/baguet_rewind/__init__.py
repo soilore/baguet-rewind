@@ -13,9 +13,9 @@ from .errors import (
     RewindSecurityError,
     RewindTierLimitError,
 )
-from .repo import AsyncRewindSaver, RevisionRecord, RewindRepository, apply_delta_bundle, pack_delta_vault, verify_delta_bundle
+from .repo import AsyncRewindSaver, RevisionRecord, RewindRepository, apply_delta_bundle, pack_checkpoint_delta, pack_delta_vault, verify_delta_bundle
 
-__version__ = "1.1.4"
+__version__ = "1.1.5"
 
 __all__ = [
     "__version__",
@@ -35,6 +35,7 @@ __all__ = [
     "compress_revision",
     "diff_revisions",
     "list_official_deltas",
+    "pack_checkpoint_delta",
     "pack_delta_vault",
     "pull_official_delta",
     "resolve_delta_pack",

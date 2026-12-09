@@ -12,7 +12,7 @@ from . import __version__
 from .bench import run_benchmark
 from .catalog import OFFICIAL_CATALOG, list_official_deltas, pull_official_delta, resolve_delta_pack
 from .errors import BaguetRewindError
-from .repo import RewindRepository, apply_delta_bundle, verify_delta_bundle
+from .repo import RewindRepository, apply_delta_bundle, pack_checkpoint_delta, verify_delta_bundle
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -74,6 +74,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_vpack.add_argument("--base", default=None, help="Optional base .safetensors path for full bit-exact roundtrip")
     p_vpack.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
     p_vpack.add_argument("--no-official", action="store_true", help="Skip official signature check for local bundles")
+    p_vpack.add_argument("--license-key", default=None, help="Optional BGTL1 license key for private >64 MiB vaults")
 
     p_apply = sub.add_parser("apply", help="Apply a verified .bgtv vault or delta directory onto a base .safetensors bit-exact")
     p_apply.add_argument("pack", help="Official delta pack name, .bgtv file, or local bundle directory")
@@ -81,11 +82,21 @@ def _build_parser() -> argparse.ArgumentParser:
     p_apply.add_argument("output", help="Output .safetensors path")
     p_apply.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
     p_apply.add_argument("--no-official", action="store_true", help="Skip official signature check for local bundles")
+    p_apply.add_argument("--license-key", default=None, help="Optional BGTL1 license key for private >64 MiB vaults")
+
+    p_pack = sub.add_parser("pack", help="Compress a fine-tuned checkpoint against a base model into one .bgtv vault")
+    p_pack.add_argument("base", help="Path to base .safetensors or .npz checkpoint")
+    p_pack.add_argument("checkpoint", help="Path to fine-tuned .safetensors or .npz checkpoint")
+    p_pack.add_argument("output", help="Output .bgtv vault path")
+    p_pack.add_argument("-m", "--message", default="", help="Optional revision description")
+    p_pack.add_argument("--step", type=int, default=None, help="Optional training step number")
+    p_pack.add_argument("--license-key", default=None, help="Optional BGTL1 license key")
 
     p_export = sub.add_parser("export", help="Export a .rewind revision as a single portable .bgtv vault")
     p_export.add_argument("rev_id", help="Revision ID to export (e.g. rev-0001)")
     p_export.add_argument("output", help="Output .bgtv vault path")
     p_export.add_argument("--dir", dest="repo_dir", default=".", help="Repository directory (default: .)")
+    p_export.add_argument("--license-key", default=None, help="Optional BGTL1 license key")
 
     sub.add_parser("bench", help="Run lossless differential checkpoint benchmarks")
 
@@ -201,6 +212,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 pack_path,
                 base_path=args.base,
                 verify_official=not bool(args.no_official),
+                license_key=args.license_key,
             )
             print(json.dumps(res, indent=2))
             return 0
@@ -212,13 +224,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.base,
                 args.output,
                 verify_official=not bool(args.no_official),
+                license_key=args.license_key,
             )
             print(json.dumps({"ok": True, "output": str(out)}, indent=2))
             return 0
 
+        if args.cmd == "pack":
+            res = pack_checkpoint_delta(
+                args.base,
+                args.checkpoint,
+                args.output,
+                message=args.message,
+                step=args.step,
+                license_key=args.license_key,
+            )
+            print(json.dumps(res, indent=2))
+            return 0
+
         if args.cmd == "export":
             repo = RewindRepository(args.repo_dir)
-            out = repo.export_pack(args.rev_id, args.output)
+            out = repo.export_pack(args.rev_id, args.output, license_key=args.license_key)
             print(json.dumps({"ok": True, "rev_id": args.rev_id, "output": str(out)}, indent=2))
             return 0
 
