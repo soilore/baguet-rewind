@@ -147,16 +147,23 @@ def build_revision_receipt(
 def verify_revision_receipt(
     receipt: Mapping[str, Any],
     manifest: Mapping[str, Any],
-    shard_blobs: Sequence[bytes],
+    shard_blobs: Sequence[bytes] | None = None,
+    *,
+    shard_concat_sha256: str | None = None,
 ) -> bool:
-    """Verify a BGTR-AUDIT-1.0 receipt against the revision manifest and shard bytes."""
+    """Verify a BGTR-AUDIT-1.0 receipt against the revision manifest and shard digest."""
     if receipt.get("receipt_schema") != RECEIPT_SCHEMA:
         return False
     if receipt.get("rev_id") != manifest.get("rev_id"):
         return False
     if not receipt.get("bit_exact") or float(receipt.get("max_abs_error", 1.0)) != 0.0:
         return False
-    expected_concat = hashlib.sha256(b"".join(shard_blobs)).hexdigest()
+    if shard_concat_sha256 is not None:
+        expected_concat = shard_concat_sha256
+    elif shard_blobs is not None:
+        expected_concat = hashlib.sha256(b"".join(shard_blobs)).hexdigest()
+    else:
+        return False
     if receipt.get("shard_concat_sha256") != expected_concat:
         return False
     if int(receipt.get("raw_bytes", -1)) != int(manifest.get("raw_bytes", -2)):

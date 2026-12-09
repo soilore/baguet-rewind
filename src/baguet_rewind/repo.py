@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tempfile
@@ -355,58 +356,167 @@ class RewindRepository:
             "receipt_verified": receipt_verified,
         }
 
+    def export_pack(
+        self,
+        rev_id: str,
+        out_path: str | Path,
+        *,
+        attestation: Mapping[str, Any] | None = None,
+    ) -> Path:
+        """Export a committed .rewind revision as a single portable .bgtr vault file."""
+        self._require_initialized()
+        manifest = self._load_revision_manifest(rev_id)
+        if manifest.get("encrypted"):
+            raise RewindSecurityError("Cannot export an encrypted revision as a public .bgtr vault.")
+        receipt_path = safe_resolve_path(self.revisions_dir / f"{rev_id}.receipt.json", must_exist=True)
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        shard_blobs = [
+            safe_resolve_path(self.shards_dir / rec["filename"], must_exist=True).read_bytes()
+            for rec in (manifest.get("changed_shards") or [])
+        ]
+        return pack_delta_vault(
+            out_path,
+            manifest=manifest,
+            shard_blobs=shard_blobs,
+            receipt=receipt,
+            attestation=attestation,
+        )
+
+
+def pack_delta_vault(
+    out_path: str | Path,
+    *,
+    manifest: Mapping[str, Any],
+    shard_blobs: Sequence[bytes],
+    receipt: Mapping[str, Any],
+    attestation: Mapping[str, Any] | None = None,
+    engine: core.BaguetEngine | None = None,
+) -> Path:
+    """Pack a delta revision (manifest, receipt, optional attestation, and shards) into one .bgtr vault."""
+    dest = Path(out_path).expanduser().resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shard_records = manifest.get("changed_shards") or []
+    if len(shard_records) != len(shard_blobs):
+        raise RewindIntegrityError("Shard count does not match manifest changed_shards.")
+
+    eng = engine or core.BaguetEngine(enforce_tier=False)
+    pool = core.BaguetVirtualSlabPool(engine=eng, encrypt_manifest=False)
+    pool.put_file("manifest.json", _canonical_json_bytes(manifest))
+    pool.put_file("receipt.json", _canonical_json_bytes(receipt))
+    if attestation is not None:
+        pool.put_file("attestation.json", _canonical_json_bytes(attestation))
+    for rec, blob in zip(shard_records, shard_blobs, strict=True):
+        fname = str(rec["filename"])
+        if "/" in fname or "\\" in fname or ".." in fname:
+            raise RewindSecurityError("Unsafe shard filename in manifest.")
+        pool.put_file(fname, blob)
+
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=str(dest.parent))
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        pool.save_to_disk(str(tmp_path), encrypt_manifest=False, public_readable=True, format_version=6)
+        os.chmod(tmp_path, 0o644)
+        os.replace(tmp_path, dest)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+    return dest
+
+
+class _DeltaSource:
+    """Uniform read-only accessor for either a single .bgtr vault (lazy mmap) or legacy bundle directory."""
+
+    def __init__(self, delta_path: str | Path) -> None:
+        resolved = Path(delta_path).expanduser().resolve()
+        if resolved.is_dir():
+            self.is_vault = False
+            self.root: Path | None = safe_resolve_dir(resolved, create=False)
+            self._pool = None
+        elif resolved.is_file():
+            self.is_vault = True
+            self.root = None
+            pool = core.BaguetVirtualSlabPool(engine=core.BaguetEngine())
+            pool.load_from_disk(str(resolved), lazy_mmap=True)
+            self._pool = pool
+        else:
+            raise RewindNotFoundError(f"Delta pack not found: {delta_path}")
+
+    def has_file(self, filename: str) -> bool:
+        if "/" in filename or "\\" in filename or ".." in filename or "\x00" in filename:
+            raise RewindSecurityError(f"Invalid bundle member name: {filename}")
+        if self._pool is not None:
+            return self._pool.has_file(filename)
+        assert self.root is not None
+        return (self.root / filename).is_file()
+
+    def read_bytes(self, filename: str) -> bytes:
+        if "/" in filename or "\\" in filename or ".." in filename or "\x00" in filename:
+            raise RewindSecurityError(f"Invalid bundle member name: {filename}")
+        if self._pool is not None:
+            if not self._pool.has_file(filename):
+                raise RewindNotFoundError(f"Missing '{filename}' in .bgtr vault.")
+            return self._pool.get_file(filename)
+        assert self.root is not None
+        return safe_resolve_path(self.root / filename, must_exist=True).read_bytes()
+
 
 def verify_delta_bundle(
-    delta_dir: str | Path,
+    delta_path: str | Path,
     *,
     base_path: str | Path | None = None,
     verify_official: bool = True,
     keyring: Mapping[str, bytes] | None = None,
 ) -> dict[str, Any]:
-    """Verify a standalone delta pack (official signature, shard SHA-256s, BGTR-AUDIT-1.0, optional base roundtrip)."""
-    root = safe_resolve_dir(delta_dir, create=False)
-    manifest_path = safe_resolve_path(root / "manifest.json", must_exist=True)
-    manifest_bytes = manifest_path.read_bytes()
+    """Verify a standalone .bgtr vault or delta directory (signature, shard SHA-256s, BGTR-AUDIT-1.0, optional base roundtrip)."""
+    src = _DeltaSource(delta_path)
+    manifest_bytes = src.read_bytes("manifest.json")
     manifest = json.loads(manifest_bytes.decode("utf-8"))
 
     verified_official = False
-    att_path = root / "attestation.json"
-    if att_path.is_file():
-        att = json.loads(att_path.read_text(encoding="utf-8"))
+    if src.has_file("attestation.json"):
+        att = json.loads(src.read_bytes("attestation.json").decode("utf-8"))
         sig = str(att.get("signature") or "")
         kid = str(att.get("kid") or "bgt-cartridge-2026-01")
         try:
             baguet_license.verify_official_cartridge_attestation(
-                _canonical_json_bytes(manifest),
+                manifest_bytes,
                 sig,
                 kid=kid,
                 keyring=keyring,
             )
             verified_official = True
-        except Exception as exc:
-            raise RewindSecurityError(f"Official Ed25519 attestation failed: {exc}") from exc
+        except Exception:
+            try:
+                baguet_license.verify_official_cartridge_attestation(
+                    _canonical_json_bytes(manifest),
+                    sig,
+                    kid=kid,
+                    keyring=keyring,
+                )
+                verified_official = True
+            except Exception as exc:
+                raise RewindSecurityError(f"Official Ed25519 attestation failed: {exc}") from exc
     elif verify_official:
         raise RewindSecurityError("Delta pack does not contain an official attestation.json.")
 
-    shard_blobs: list[bytes] = []
-    for rec in manifest.get("changed_shards") or []:
-        sp = safe_resolve_path(root / rec["filename"], must_exist=True)
-        blob = sp.read_bytes()
-        import hashlib
-
+    concat_hasher = hashlib.sha256()
+    shard_records = manifest.get("changed_shards") or []
+    for rec in shard_records:
+        blob = src.read_bytes(rec["filename"])
         if hashlib.sha256(blob).hexdigest() != rec.get("sha256"):
             raise RewindIntegrityError(f"Corrupted shard '{rec['filename']}': SHA-256 mismatch.")
-        shard_blobs.append(blob)
+        concat_hasher.update(blob)
 
-    receipt_path = safe_resolve_path(root / "receipt.json", must_exist=True)
-    receipt_obj = json.loads(receipt_path.read_text(encoding="utf-8"))
-    if not verify_revision_receipt(receipt_obj, manifest, shard_blobs):
+    receipt_obj = json.loads(src.read_bytes("receipt.json").decode("utf-8"))
+    if not verify_revision_receipt(receipt_obj, manifest, shard_concat_sha256=concat_hasher.hexdigest()):
         raise RewindIntegrityError("BGTR-AUDIT-1.0 receipt verification failed.")
 
     restored_count = 0
     if base_path is not None:
         base_file = safe_resolve_path(base_path, must_exist=True)
         base_loader = _make_base_loader(base_file)
+        shard_blobs = [src.read_bytes(rec["filename"]) for rec in shard_records]
         restored, _ = restore_revision_with_dtypes(manifest, shard_blobs, base_loader=base_loader)
         restored_count = len(restored)
 
@@ -416,7 +526,7 @@ def verify_delta_bundle(
         "verified_official": verified_official,
         "receipt_schema": receipt_obj.get("receipt_schema"),
         "receipt_verified": True,
-        "shards_verified": len(shard_blobs),
+        "shards_verified": len(shard_records),
         "raw_bytes": manifest.get("raw_bytes"),
         "delta_bytes": manifest.get("delta_bytes"),
         "reduction_pct": manifest.get("reduction_pct"),
@@ -427,18 +537,18 @@ def verify_delta_bundle(
 
 
 def apply_delta_bundle(
-    delta_dir: str | Path,
+    delta_path: str | Path,
     base_path: str | Path,
     out_path: str | Path,
     *,
     verify_official: bool = True,
     keyring: Mapping[str, bytes] | None = None,
 ) -> Path:
-    """Reconstruct a full bit-exact SafeTensors checkpoint from a standalone delta bundle + base."""
-    verify_delta_bundle(delta_dir, base_path=None, verify_official=verify_official, keyring=keyring)
-    root = safe_resolve_dir(delta_dir, create=False)
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-    shard_blobs = [(root / rec["filename"]).read_bytes() for rec in (manifest.get("changed_shards") or [])]
+    """Reconstruct a full bit-exact SafeTensors checkpoint from a .bgtr vault or delta directory + base."""
+    verify_delta_bundle(delta_path, base_path=None, verify_official=verify_official, keyring=keyring)
+    src = _DeltaSource(delta_path)
+    manifest = json.loads(src.read_bytes("manifest.json").decode("utf-8"))
+    shard_blobs = [src.read_bytes(rec["filename"]) for rec in (manifest.get("changed_shards") or [])]
     base_file = safe_resolve_path(base_path, must_exist=True)
     base_loader = _make_base_loader(base_file)
     restored, restored_dtypes = restore_revision_with_dtypes(manifest, shard_blobs, base_loader=base_loader)

@@ -10,7 +10,7 @@ from typing import Sequence
 
 from . import __version__
 from .bench import run_benchmark
-from .catalog import OFFICIAL_CATALOG, list_official_deltas, pull_official_delta, resolve_delta_pack_dir
+from .catalog import OFFICIAL_CATALOG, list_official_deltas, pull_official_delta, resolve_delta_pack
 from .errors import BaguetRewindError
 from .repo import RewindRepository, apply_delta_bundle, verify_delta_bundle
 
@@ -69,18 +69,23 @@ def _build_parser() -> argparse.ArgumentParser:
     p_pull.add_argument("name", choices=sorted(OFFICIAL_CATALOG.keys()))
     p_pull.add_argument("--dir", dest="dest_dir", default=None, help="Target delta cache directory")
 
-    p_vpack = sub.add_parser("verify-pack", help="Verify a downloaded or local delta bundle + BGTR-AUDIT-1.0 receipt")
-    p_vpack.add_argument("pack", help="Official delta pack name or local bundle directory")
+    p_vpack = sub.add_parser("verify-pack", help="Verify a .bgtr vault or local delta directory + BGTR-AUDIT-1.0 receipt")
+    p_vpack.add_argument("pack", help="Official delta pack name, .bgtr file, or local bundle directory")
     p_vpack.add_argument("--base", default=None, help="Optional base .safetensors path for full bit-exact roundtrip")
     p_vpack.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
     p_vpack.add_argument("--no-official", action="store_true", help="Skip official signature check for local bundles")
 
-    p_apply = sub.add_parser("apply", help="Apply a verified delta bundle onto a base .safetensors bit-exact")
-    p_apply.add_argument("pack", help="Official delta pack name or local bundle directory")
+    p_apply = sub.add_parser("apply", help="Apply a verified .bgtr vault or delta directory onto a base .safetensors bit-exact")
+    p_apply.add_argument("pack", help="Official delta pack name, .bgtr file, or local bundle directory")
     p_apply.add_argument("base", help="Path to base .safetensors checkpoint")
     p_apply.add_argument("output", help="Output .safetensors path")
     p_apply.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
     p_apply.add_argument("--no-official", action="store_true", help="Skip official signature check for local bundles")
+
+    p_export = sub.add_parser("export", help="Export a .rewind revision as a single portable .bgtr vault")
+    p_export.add_argument("rev_id", help="Revision ID to export (e.g. rev-0001)")
+    p_export.add_argument("output", help="Output .bgtr vault path")
+    p_export.add_argument("--dir", dest="repo_dir", default=".", help="Repository directory (default: .)")
 
     sub.add_parser("bench", help="Run lossless differential checkpoint benchmarks")
 
@@ -186,14 +191,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         if args.cmd == "pull":
-            out_dir = pull_official_delta(args.name, dest_dir=args.dest_dir)
-            print(json.dumps({"ok": True, "name": args.name, "delta_dir": str(out_dir)}, indent=2))
+            out_path = pull_official_delta(args.name, dest_dir=args.dest_dir)
+            print(json.dumps({"ok": True, "name": args.name, "delta_file": str(out_path), "delta_dir": str(out_path.parent)}, indent=2))
             return 0
 
         if args.cmd == "verify-pack":
-            pack_dir = resolve_delta_pack_dir(args.pack, dest_dir=args.dest_dir)
+            pack_path = resolve_delta_pack(args.pack, dest_dir=args.dest_dir)
             res = verify_delta_bundle(
-                pack_dir,
+                pack_path,
                 base_path=args.base,
                 verify_official=not bool(args.no_official),
             )
@@ -201,14 +206,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         if args.cmd == "apply":
-            pack_dir = resolve_delta_pack_dir(args.pack, dest_dir=args.dest_dir)
+            pack_path = resolve_delta_pack(args.pack, dest_dir=args.dest_dir)
             out = apply_delta_bundle(
-                pack_dir,
+                pack_path,
                 args.base,
                 args.output,
                 verify_official=not bool(args.no_official),
             )
             print(json.dumps({"ok": True, "output": str(out)}, indent=2))
+            return 0
+
+        if args.cmd == "export":
+            repo = RewindRepository(args.repo_dir)
+            out = repo.export_pack(args.rev_id, args.output)
+            print(json.dumps({"ok": True, "rev_id": args.rev_id, "output": str(out)}, indent=2))
             return 0
 
         if args.cmd == "bench":
