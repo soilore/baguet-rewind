@@ -31,7 +31,7 @@ General-purpose compressors (`gzip`, `zstd`, `zip`) treat model checkpoints as o
 
 ## Free 2026 Curated Differential Model Deltas (Verified `BGTR-AUDIT-1.0`)
 
-Pull ready-to-use, bit-exact differential deltas for popular 2026 open-weight models (`DeepSeek-V4.1`, `Qwen4`, `GPT-OSS`, `Inkling-2`, `DeepSeek-R1`, `Gemma 4`, `SmolLM2`) directly from Hugging Face via `baguet-rewind pull <name>`:
+Pull ready-to-use, bit-exact differential deltas directly from Hugging Face via `baguet-rewind pull <name>`:
 
 | Delta Pack | Base Model | Original | Delta Size | Saved | Dedup / Dtype |
 | :--- | :--- | ---: | ---: | ---: | :---: |
@@ -43,13 +43,13 @@ Pull ready-to-use, bit-exact differential deltas for popular 2026 open-weight mo
 | `gemma4-26b-a4b-chat-lora` | `gemma-4-26B-A4B-it` | 1.70&nbsp;GB | **43.70&nbsp;MiB** | **97.31%** (`37.2x`) | 43/58 · `BF16` |
 | `smollm2-360m-instruct-lora` | `SmolLM2-360M-Instruct` | 723.6&nbsp;MB | **34.18&nbsp;MiB** | **95.05%** (`20.2x`) | 226/290 · `BF16` |
 
-- **`deepseek-v4.1-flash-epistemic-lora`**: Epistemic-reasoning fine-tune on `DeepSeek-V4.1-Flash-1017` (`F8_E4M3`), compressing 7.41 GB to 12.4 KB with zero bit drift.
-- **`qwen4-35b-pi-lora`**: Sparse MoE fine-tune on `Qwen4-35B-A3B` (`BF16`), deduplicating 445 of 447 tensors at 0 bytes.
-- **`gpt-oss-20b-gesherel-lora`**: Open-weight reasoning delta on `openai/gpt-oss-20b` (`BF16/U8`), cutting checkpoint distribution by 99.12%.
-- **`inkling-2-mini-hermes-lora`**: Agentic Hermes fine-tune on `thinkingmachines/Inkling-2-Mini` (`BF16/F8_E4M3`), shrinking 19.53 GB to 238.92 MiB.
-- **`deepseek-r1-14b-security-lora`**: Cybersecurity-domain distillation delta on `DeepSeek-R1-Distill-Qwen-14B` (`BF16`), reducing 3.49 GB to 66.25 MiB.
-- **`gemma4-26b-a4b-chat-lora`**: Conversational fine-tune on `google/gemma-4-26B-A4B-it` (`BF16`), saving 97.31% over raw SafeTensors.
-- **`smollm2-360m-instruct-lora`**: Compact edge instruction delta on `HuggingFaceTB/SmolLM2-360M-Instruct` (`BF16`), ideal for instant CPU verification.
+- **`deepseek-v4.1-flash-epistemic-lora`**: Epistemic-reasoning fine-tune on `DeepSeek-V4.1-Flash-1017` (`F8_E4M3`).
+- **`qwen4-35b-pi-lora`**: Sparse MoE fine-tune on `Qwen4-35B-A3B` (`BF16`).
+- **`gpt-oss-20b-gesherel-lora`**: Open-weight reasoning delta on `openai/gpt-oss-20b` (`BF16/U8`).
+- **`inkling-2-mini-hermes-lora`**: Agentic Hermes fine-tune on `thinkingmachines/Inkling-2-Mini` (`BF16/F8_E4M3`).
+- **`deepseek-r1-14b-security-lora`**: Cybersecurity-domain distillation delta on `DeepSeek-R1-Distill-Qwen-14B` (`BF16`).
+- **`gemma4-26b-a4b-chat-lora`**: Conversational fine-tune on `google/gemma-4-26B-A4B-it` (`BF16`).
+- **`smollm2-360m-instruct-lora`**: Compact edge instruction delta on `HuggingFaceTB/SmolLM2-360M-Instruct` (`BF16`).
 
 *Total across all 7 checkpoints: **38.19 GiB** (`41,005,703,736 B`) reduced to **422.92 MiB** (`443,463,032 B`, **98.92% saved**, **92.47x**) with `max_abs_error == 0.0`.*
 
