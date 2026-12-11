@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/release-1.1.7-059669.svg?style=flat-square" alt="Release" /></a>
+  <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/release-1.1.8-059669.svg?style=flat-square" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-181717.svg?style=flat-square" alt="License" /></a>
   <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/python-3.10%2B-181717.svg?style=flat-square" alt="Python" /></a>
   <a href="https://baguet.soilore.com"><img src="https://img.shields.io/badge/engine-Baguet%201.0-D92B2B.svg?style=flat-square" alt="Powered by Baguet" /></a>
@@ -23,9 +23,21 @@ General-purpose compressors (`gzip`, `zstd`, `zip`) treat model checkpoints as o
 
 - **0-Byte Content-Addressed Deduplication:** Frozen backbone layers whose SHA-256 matches the base checkpoint consume **0 bytes** in every revision.
 - **100% Lossless Bit-Exact (`max_abs_error == 0.0`):** Every restored tensor matches the original `bfloat16`, `float16`, or `float32` checkpoint down to the last bit, verified by SHA-256 and `BGTR-AUDIT-1.0` receipts.
-- **Native Zero-PyTorch `BF16` & `FP8` SafeTensors I/O + Single-File `.bgtv` Vaults + Zero Tier Limits on Official Deltas:** Reads and writes `bfloat16` and `FP8` (`F8_E4M3` / `F8_E8M0`) `.safetensors` checkpoints directly in pure NumPy without PyTorch, packages multi-shard deltas into a single self-contained `.bgtv` vault with lazy mmap streaming, and imposes zero tier limits when consuming or verifying official free deltas (`baguet>=1.0.16`).
+- **Native Zero-PyTorch `BF16` & `FP8` SafeTensors I/O + Single-File `.bgtv` Vaults + Zero Tier Limits on Official Deltas:** Reads and writes `bfloat16` and `FP8` (`F8_E4M3` / `F8_E8M0`) `.safetensors` checkpoints directly in pure NumPy without PyTorch, packages multi-shard deltas into self-contained `.bgtv` vaults with lazy mmap streaming, and imposes zero tier limits when consuming or verifying official free deltas (`baguet`).
 - **Zero-Stall Async GPU Writer (`AsyncRewindSaver`):** Snapshots CPU buffers and compresses differential shards on a background thread so training never blocks on disk I/O.
 - **Zero-Unpack Revision Diffs:** Inspect added, removed, and modified layers across training steps (`baguet-rewind diff rev-0001 rev-0005`) without decompressing weights.
+
+---
+
+## Measured Codec Benchmarks (Full SafeTensors vs. `gzip` / `zstd` vs. `baguet-rewind`)
+
+Reproducible locally with `baguet-rewind bench`:
+
+| Workload                            |      Raw Size |    `gzip -6` |   `zstd -19` |   `baguet-rewind` |         Saved / Error         |
+| :---------------------------------- | ------------: | -----------: | -----------: | ----------------: | :---------------------------: |
+| **LoRA Fine-Tune** (12 FP16 layers) |  6.29&nbsp;MB | 5.80&nbsp;MB | 5.78&nbsp;MB | **453.0&nbsp;KB** | **92.80%** (`13.89x`) · `0.0` |
+| **5-Step SFT Timeline** (5 ckpts)   | 31.46&nbsp;MB |            — |            — |  **3.27&nbsp;MB** | **89.59%** (`9.61x`) · `0.0`  |
+| **Sparse Update** (5% FP16)         | 524.3&nbsp;KB |            — |            — |  **46.0&nbsp;KB** | **91.22%** (`11.39x`) · `0.0` |
 
 ---
 
@@ -69,17 +81,23 @@ baguet-rewind verify-pack qwen4-35b-a3b-styletune
 baguet-rewind restore qwen4-35b-a3b-styletune ./Qwen4-35B-A3B-Uncensored ./Qwen4-35B-A3B-StyleTune
 ```
 
----
+### Working with Multi-Part `.bgtv` Vaults
 
-## Measured Codec Benchmarks (Full SafeTensors vs. `gzip` / `zstd` vs. `baguet-rewind`)
+Large differential packs (`gpt-oss-20b-heretic`, `deepseek-r1-14b-abliterated`) are packaged inside a dedicated folder as a primary `.bgtv` vault plus sibling `.part001.bgtv`..`.part003.bgtv` slabs (`<= 900 MB` per file). **You never need to manually concatenate or merge `.partNNN.bgtv` files** — keep them in the same directory and pass only the primary `.bgtv` (or pack name):
 
-Reproducible locally with `baguet-rewind bench`:
+```bash
+# Automatic multi-part download, SHA-256 verification, and 1-command full-model restore
+baguet-rewind pull gpt-oss-20b-heretic
+baguet-rewind verify-pack gpt-oss-20b-heretic
+baguet-rewind restore gpt-oss-20b-heretic ./gpt-oss-20b-BF16 ./gpt-oss-20b-heretic
+```
 
-| Workload                            |      Raw Size |    `gzip -6` |   `zstd -19` |   `baguet-rewind` |         Saved / Error         |
-| :---------------------------------- | ------------: | -----------: | -----------: | ----------------: | :---------------------------: |
-| **LoRA Fine-Tune** (12 FP16 layers) |  6.29&nbsp;MB | 5.80&nbsp;MB | 5.78&nbsp;MB | **453.0&nbsp;KB** | **92.80%** (`13.89x`) · `0.0` |
-| **5-Step SFT Timeline** (5 ckpts)   | 31.46&nbsp;MB |            — |            — |  **3.27&nbsp;MB** | **89.59%** (`9.61x`) · `0.0`  |
-| **Sparse Update** (5% FP16)         | 524.3&nbsp;KB |            — |            — |  **46.0&nbsp;KB** | **91.22%** (`11.39x`) · `0.0` |
+```python
+from baguet_rewind import restore_model_bundle
+
+# Streams across all sibling .part001..003.bgtv files automatically in O(1) shard RAM
+restore_model_bundle("./gpt-oss-20b-heretic/gpt-oss-20b-heretic.bgtv", "./gpt-oss-20b-BF16", "./gpt-oss-20b-heretic")
+```
 
 ---
 

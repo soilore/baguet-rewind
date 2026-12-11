@@ -61,9 +61,9 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         target_model="pqhaz/DeepSeek-V4.1-Flash-1017-heretic",
         cadence="weekly",
         model_repo="soilore/DeepSeek-V4.1-Flash-Rewind-Deltas",
-        manifest_sha256="3917d72e27c818b28f5e6d9c319be406f2969263d2959b6a634f798ca9a0113a",
-        vault_sha256="82d4e488c7ba577239b47f6549a3fe56047edc843081dd37449c4fff06549448",
-        vault_bytes=538686602,
+        manifest_sha256="b4ddd3a548408bddeb806cd3c07f66ee23b25ccfa1e4807d15c301587f309709",
+        vault_sha256="cadecff657dbec3593adddf2cad1ec582d91e8e339d0f637daeb0c114e03a475",
+        vault_bytes=538686571,
         raw_bytes=510296708312,
         delta_bytes=537717577,
         reduction_pct=99.89,
@@ -83,9 +83,9 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         target_model="Gryphe/Qwen4-35B-A3B-StyleTune",
         cadence="biweekly",
         model_repo="soilore/Qwen4-35B-A3B-Rewind-Deltas",
-        manifest_sha256="c5a9a9949147d7603a8ccec2a79f67bfd1fecfb6a872d18aa80c57a0218bd3bb",
-        vault_sha256="5f5984a9bc7f0530831a569122b3e5bd997c510443dde11512af87dc6b4416c3",
-        vault_bytes=323936534,
+        manifest_sha256="d8b5f06ed14cd17df9ea52a2a19fc794c3190cb1d20a238171e2415d1d2b418f",
+        vault_sha256="e03b030cc8fa58e9611af2fd8a96ab27368e4aa47ddf7ad98a25c8016817044a",
+        vault_bytes=323936508,
         raw_bytes=113646722552,
         delta_bytes=324904337,
         reduction_pct=99.71,
@@ -105,9 +105,9 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         target_model="p-e-w/gpt-oss-20b-heretic",
         cadence="biweekly",
         model_repo="soilore/GPT-OSS-20B-Rewind-Deltas",
-        manifest_sha256="81aca30af3db5010f9934f91e9bb705be2c51d38cb5f02c441c06c9c2e6d92a6",
-        vault_sha256="a445547ffa5008e0681d191e7628936be19e0e83cf80f150042fec51738b00cf",
-        vault_bytes=3058954393,
+        manifest_sha256="031d663df943e191f9e102f6562ff067c58ebaeb201c9f859392fd230702d287",
+        vault_sha256="aeb51f47069e3cbd4091283aa77e0c9a3f7dd25e7a453ff6df98ac79f52cdddf",
+        vault_bytes=3058954360,
         raw_bytes=41829561328,
         delta_bytes=3058891973,
         reduction_pct=92.69,
@@ -132,9 +132,9 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         target_model="OpenUncensored/Inkling-2-Mini-Uncensored",
         cadence="biweekly",
         model_repo="soilore/Inkling-2-Mini-Rewind-Deltas",
-        manifest_sha256="71d19065a35b66c9529a0d5055e11957c0d6a4089de13f3e1ba8cbc7e22a202b",
-        vault_sha256="dc6ab739353562c4153c2255770f0809a2ed3a6ba2cec9273590db284b12129a",
-        vault_bytes=140201952,
+        manifest_sha256="16a8af0cc974fa123dc55ab3bbcbadd9427b4ed2deda3e7fca89922958f63857",
+        vault_sha256="3509f9b0ed6775a2a427ac5badaee509880ad3418bf91b8e02e8796802b85d5b",
+        vault_bytes=140201918,
         raw_bytes=19526019168,
         delta_bytes=140180783,
         reduction_pct=99.28,
@@ -154,9 +154,9 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         target_model="huihui-ai/DeepSeek-R1-Distill-Qwen-14B-abliterated-v2",
         cadence="biweekly",
         model_repo="soilore/DeepSeek-R1-Distill-Qwen-14B-Rewind-Deltas",
-        manifest_sha256="dead41667801617209522853d5c609b52e97a4723af8c9b6ca05a74a03ea35c9",
-        vault_sha256="188a4632905f66b31ee0748cb1062846604724e3ec65cbb5274b84637a2d8e78",
-        vault_bytes=3194482914,
+        manifest_sha256="4abf434143332f6b64459d3e2ef8db3af553e5b30dcbf3707378e23b048257f2",
+        vault_sha256="7c7962cc8448b4136318b378ac1944012c62a5c7eca79055e48c7c95439c127f",
+        vault_bytes=3194482881,
         raw_bytes=29540133960,
         delta_bytes=3194404916,
         reduction_pct=89.19,
@@ -181,9 +181,9 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         target_model="llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic",
         cadence="biweekly",
         model_repo="soilore/Gemma-4-26B-A4B-Rewind-Deltas",
-        manifest_sha256="adfd312c5845423b8b0986ed6778a80adbd6c871e2a5677e4f07eb2dfff2cf52",
-        vault_sha256="03e8f5ce17645ef80539741e383f7cf85a5dfa0318daa6a677d1080bda950bc3",
-        vault_bytes=106311669,
+        manifest_sha256="c4c9b9c667681df6a4e4f85663e595f24ef6ecc0a5fcaa7ef7f15d4685353b35",
+        vault_sha256="083dbca20959aea4e101f9d38a62ff292dc86828c638ab6564f68e00e78a2f92",
+        vault_bytes=106311635,
         raw_bytes=51612009332,
         delta_bytes=106285846,
         reduction_pct=99.79,
@@ -203,9 +203,9 @@ OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
         target_model="mlasli/Nemotron-3.5-Lightning-30B-A3B-Heretic-Uncensored-BF16",
         cadence="biweekly",
         model_repo="soilore/Nemotron-3.5-Lightning-30B-Rewind-Deltas",
-        manifest_sha256="1e8579ea91fe7b7c4ac931ab52aae1acb3634d9a19352d4646b2d09fdfca08c3",
-        vault_sha256="9c438fdac54c62fff59df8ab08510f60b97c999a98cda398c15365e753863cf3",
-        vault_bytes=243732705,
+        manifest_sha256="3772a9b4329cd6cb925f726107816af5661a86110f4b8f10c0efca54a42e95b3",
+        vault_sha256="ccc45e921089e5d3a1f562e33365e4766acf89fdb85662584ec5bd184ee9f90b",
+        vault_bytes=243732675,
         raw_bytes=63156688856,
         delta_bytes=243622485,
         reduction_pct=99.61,
@@ -266,7 +266,7 @@ def list_official_deltas(*, dest_dir: str | Path | None = None) -> list[dict[str
 def _download_bytes(url: str) -> bytes:
     if not url.startswith("https://"):
         raise RewindSecurityError("Delta pack downloads require HTTPS.")
-    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.7"})
+    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.8"})
     with urllib.request.urlopen(req, timeout=120) as resp:
         return resp.read()
 
@@ -274,7 +274,7 @@ def _download_bytes(url: str) -> bytes:
 def _download_to_file(url: str, dest_path: Path) -> str:
     if not url.startswith("https://"):
         raise RewindSecurityError("Delta pack downloads require HTTPS.")
-    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.7"})
+    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.8"})
     h = hashlib.sha256()
     with urllib.request.urlopen(req, timeout=300) as resp, open(dest_path, "wb") as out:
         while True:
@@ -306,13 +306,33 @@ def pull_official_delta(
     try:
         downloaded_sha = ""
         used_model_repo = False
+        vault_rel_candidates = (
+            [f"deltas/{spec.name}/{spec.name}.bgtv", f"deltas/{spec.name}.bgtv"]
+            if spec.vault_parts
+            else [f"deltas/{spec.name}.bgtv"]
+        )
         if spec.model_repo:
             try:
                 _download_bytes(spec.model_file_url("config.json"))
-                downloaded_sha = _download_to_file(spec.model_file_url(f"deltas/{spec.name}.bgtv"), tmp_vault)
-                used_model_repo = True
+                for rel in vault_rel_candidates:
+                    try:
+                        downloaded_sha = _download_to_file(spec.model_file_url(rel), tmp_vault)
+                        used_model_repo = True
+                        break
+                    except Exception:
+                        downloaded_sha = ""
             except Exception:
                 downloaded_sha = ""
+        if not downloaded_sha:
+            for rel in vault_rel_candidates:
+                try:
+                    downloaded_sha = _download_to_file(
+                        f"https://huggingface.co/datasets/{spec.hf_repo}/resolve/main/{rel}",
+                        tmp_vault,
+                    )
+                    break
+                except Exception:
+                    downloaded_sha = ""
         if not downloaded_sha:
             downloaded_sha = _download_to_file(spec.vault_url(), tmp_vault)
 
@@ -323,15 +343,23 @@ def pull_official_delta(
             part_final = target_root / part_fn
             part_tmp = target_root / f".{part_fn}.tmp"
             downloaded_parts.append((part_tmp, part_final))
+            part_rel_candidates = [f"deltas/{spec.name}/{part_fn}", f"deltas/{part_fn}"]
             p_sha = ""
             if used_model_repo and spec.model_repo:
-                try:
-                    p_sha = _download_to_file(spec.model_file_url(f"deltas/{part_fn}"), part_tmp)
-                except Exception:
-                    p_sha = ""
+                for rel in part_rel_candidates:
+                    try:
+                        p_sha = _download_to_file(spec.model_file_url(rel), part_tmp)
+                        break
+                    except Exception:
+                        p_sha = ""
             if not p_sha:
-                ds_part_url = f"https://huggingface.co/datasets/{spec.hf_repo}/resolve/main/deltas/{part_fn}"
-                p_sha = _download_to_file(ds_part_url, part_tmp)
+                for rel in part_rel_candidates:
+                    try:
+                        ds_part_url = f"https://huggingface.co/datasets/{spec.hf_repo}/resolve/main/{rel}"
+                        p_sha = _download_to_file(ds_part_url, part_tmp)
+                        break
+                    except Exception:
+                        p_sha = ""
             if part_sha and p_sha.lower() != part_sha.lower():
                 raise RewindSecurityError(f"Downloaded vault part '{part_fn}' SHA-256 mismatch.")
             os.chmod(part_tmp, 0o644)

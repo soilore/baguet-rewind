@@ -196,6 +196,7 @@ def _build_synthetic_model_v2_pack(
     }
     receipt = build_revision_receipt(manifest, [pkt0, pkt1], engine=eng)
     assert BaguetCryptographicReceipt.verify_receipt(receipt["core_receipt"]) is True
+    assert not ((set(receipt.keys()) - {"core_receipt"}) & set(receipt["core_receipt"].keys()))
     vault_path = tmp_path / "test-model.bgtv"
     pack_delta_vault(
         vault_path,

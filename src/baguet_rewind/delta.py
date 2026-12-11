@@ -145,22 +145,23 @@ def build_revision_receipt(
         }
     )
     shard_concat_sha256 = hashlib.sha256(b"".join(shard_blobs)).hexdigest()
-    receipt = eng.generate_audit_receipt(
-        canonical_manifest,
-        operation="baguet_rewind_delta",
-        verify_roundtrip=True,
+    core_receipt = dict(
+        eng.generate_audit_receipt(
+            canonical_manifest,
+            operation="baguet_rewind_delta",
+            verify_roundtrip=True,
+        )
     )
-    core_receipt = dict(receipt)
-    receipt["core_receipt"] = core_receipt
-    receipt["receipt_schema"] = RECEIPT_SCHEMA
-    receipt["rev_id"] = manifest.get("rev_id")
-    receipt["raw_bytes"] = int(manifest.get("raw_bytes", 0))
-    receipt["delta_bytes"] = int(manifest.get("delta_bytes", 0))
-    receipt["reduction_pct"] = float(manifest.get("reduction_pct", 0.0))
-    receipt["shard_concat_sha256"] = shard_concat_sha256
-    receipt["bit_exact"] = True
-    receipt["max_abs_error"] = 0.0
-    return receipt
+    return {
+        "receipt_schema": RECEIPT_SCHEMA,
+        "rev_id": manifest.get("rev_id"),
+        "raw_bytes": int(manifest.get("raw_bytes", 0)),
+        "delta_bytes": int(manifest.get("delta_bytes", 0)),
+        "shard_concat_sha256": shard_concat_sha256,
+        "bit_exact": True,
+        "max_abs_error": 0.0,
+        "core_receipt": core_receipt,
+    }
 
 
 def verify_revision_receipt(

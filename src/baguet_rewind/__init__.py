@@ -15,7 +15,7 @@ from .errors import (
 )
 from .repo import AsyncRewindSaver, RevisionRecord, RewindRepository, apply_delta_bundle, pack_checkpoint_delta, pack_delta_vault, restore_model_bundle, verify_delta_bundle
 
-__version__ = "1.1.7"
+__version__ = "1.1.8"
 
 __all__ = [
     "__version__",
