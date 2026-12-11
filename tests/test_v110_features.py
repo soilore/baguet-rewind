@@ -179,7 +179,7 @@ def test_fp8_safetensors_and_unchanged_manifest_streaming(tmp_path: Path) -> Non
 def test_pull_official_delta_fetches_config_json_first_and_falls_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from baguet_rewind import catalog as cat_mod
 
-    spec = cat_mod.OFFICIAL_CATALOG["deepseek-v4.1-flash-epistemic-lora"]
+    spec = cat_mod.OFFICIAL_CATALOG["deepseek-v4.1-flash-heretic"]
     assert spec.model_repo == "soilore/DeepSeek-V4.1-Flash-Rewind-Deltas"
 
     seen_urls: list[str] = []
@@ -197,9 +197,9 @@ def test_pull_official_delta_fetches_config_json_first_and_falls_back(tmp_path: 
     monkeypatch.setattr(cat_mod, "_download_bytes", fake_download)
     monkeypatch.setattr(cat_mod, "_download_to_file", fake_download_file)
     with pytest.raises(RuntimeError, match="stop after vault"):
-        cat_mod.pull_official_delta("deepseek-v4.1-flash-epistemic-lora", dest_dir=tmp_path)
+        cat_mod.pull_official_delta("deepseek-v4.1-flash-heretic", dest_dir=tmp_path)
 
     assert seen_urls[0] == "https://huggingface.co/soilore/DeepSeek-V4.1-Flash-Rewind-Deltas/resolve/main/config.json"
-    assert seen_urls[1].endswith("/deltas/deepseek-v4.1-flash-epistemic-lora.bgtv")
+    assert seen_urls[1].endswith("/deltas/deepseek-v4.1-flash-heretic.bgtv")
     assert seen_urls[2].startswith("https://huggingface.co/datasets/soilore/baguet-rewind-checkpoints/")
-    assert seen_urls[2].endswith("/deltas/deepseek-v4.1-flash-epistemic-lora.bgtv")
+    assert seen_urls[2].endswith("/deltas/deepseek-v4.1-flash-heretic.bgtv")

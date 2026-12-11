@@ -7,7 +7,7 @@ import json
 from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
-from baguet_sdk import ai, core
+from baguet_sdk import BaguetCryptographicReceipt, ai, core
 
 from .errors import (
     BaguetRewindError,
@@ -19,6 +19,7 @@ from .errors import (
 from .io_tensors import infer_st_dtype, tensor_sha256
 
 REVISION_SCHEMA = "baguet.rewind.revision.v1"
+MODEL_SCHEMA_V2 = "baguet.rewind.model.v2"
 RECEIPT_SCHEMA = "BGTR-AUDIT-1.0"
 DEFAULT_SHARD_MAX_BYTES = 14 * 1024 * 1024
 FEAT_DELTA_BGTD6 = 0x0020
@@ -149,6 +150,8 @@ def build_revision_receipt(
         operation="baguet_rewind_delta",
         verify_roundtrip=True,
     )
+    core_receipt = dict(receipt)
+    receipt["core_receipt"] = core_receipt
     receipt["receipt_schema"] = RECEIPT_SCHEMA
     receipt["rev_id"] = manifest.get("rev_id")
     receipt["raw_bytes"] = int(manifest.get("raw_bytes", 0))
@@ -186,6 +189,10 @@ def verify_revision_receipt(
         return False
     if int(receipt.get("delta_bytes", -1)) != int(manifest.get("delta_bytes", -2)):
         return False
+    core_receipt = receipt.get("core_receipt")
+    if isinstance(core_receipt, Mapping):
+        if not BaguetCryptographicReceipt.verify_receipt(dict(core_receipt)):
+            return False
     return True
 
 

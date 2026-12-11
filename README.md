@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/release-1.1.6-059669.svg?style=flat-square" alt="Release" /></a>
+  <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/release-1.1.7-059669.svg?style=flat-square" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-181717.svg?style=flat-square" alt="License" /></a>
   <a href="https://pypi.org/project/baguet-rewind/"><img src="https://img.shields.io/badge/python-3.10%2B-181717.svg?style=flat-square" alt="Python" /></a>
   <a href="https://baguet.soilore.com"><img src="https://img.shields.io/badge/engine-Baguet%201.0-D92B2B.svg?style=flat-square" alt="Powered by Baguet" /></a>
@@ -33,41 +33,40 @@ General-purpose compressors (`gzip`, `zstd`, `zip`) treat model checkpoints as o
 
 Pull ready-to-use, bit-exact differential deltas directly from Hugging Face via `baguet-rewind pull <name>`:
 
-| Delta Pack | Base Model | Original | Delta Size | Saved | Dedup / Dtype |
-| :--- | :--- | ---: | ---: | ---: | :---: |
-| `deepseek-v4.1-flash-epistemic-lora` | `DeepSeek-V4.1-Flash-1017` | 7.41&nbsp;GB | **12.4&nbsp;KB** | **99.99%** (`583,355x`) | 2,341/2,342 · `F8_E4M3` |
-| `qwen4-35b-pi-lora` | `Qwen4-35B-A3B` | 3.98&nbsp;GB | **4.67&nbsp;MiB** | **99.88%** (`814.1x`) | 445/447 · `BF16` |
-| `gpt-oss-20b-gesherel-lora` | `gpt-oss-20b` | 4.17&nbsp;GB | **35.19&nbsp;MiB** | **99.12%** (`113.0x`) | 54/66 · `BF16/U8` |
-| `inkling-2-mini-hermes-lora` | `Inkling-2-Mini` | 19.53&nbsp;GB | **238.92&nbsp;MiB** | **98.72%** (`77.9x`) | 1,148/1,244 · `BF16/FP8` |
-| `deepseek-r1-14b-security-lora` | `DeepSeek-R1-Distill-Qwen-14B` | 3.49&nbsp;GB | **66.25&nbsp;MiB** | **98.01%** (`50.3x`) | 30/42 · `BF16` |
-| `gemma4-26b-a4b-chat-lora` | `gemma-4-26B-A4B-it` | 1.70&nbsp;GB | **43.70&nbsp;MiB** | **97.31%** (`37.2x`) | 43/58 · `BF16` |
-| `smollm2-360m-instruct-lora` | `SmolLM2-360M-Instruct` | 723.6&nbsp;MB | **34.18&nbsp;MiB** | **95.05%** (`20.2x`) | 226/290 · `BF16` |
+| Delta Pack                           | Base Model                         |    Full Model |          Delta Size |                 Saved |             Dedup / Scope              |
+| :----------------------------------- | :--------------------------------- | ------------: | ------------------: | --------------------: | :------------------------------------: |
+| `deepseek-v4.1-flash-heretic`        | `DeepSeek-V4.1-Flash-1017`         | 510.30&nbsp;GB | **513.73&nbsp;MiB** | **99.89%** (`947.3x`) | 96,047/96,085 · 48&nbsp;shards · `FP8` |
+| `qwen4-35b-a3b-styletune`            | `Qwen4-35B-A3B-Uncensored`         | 113.65&nbsp;GB | **308.93&nbsp;MiB** | **99.71%** (`350.8x`) |   1,465/1,466 · 33&nbsp;shards · `BF16` |
+| `gpt-oss-20b-heretic`                | `gpt-oss-20b-BF16`                 |  41.83&nbsp;GB |   **2.85&nbsp;GiB** |  **92.69%** (`13.7x`) |     377/411 · 9&nbsp;shards · `BF16`   |
+| `inkling-2-mini-uncensored`          | `Inkling-2-Mini`                   |  19.53&nbsp;GB | **133.71&nbsp;MiB** | **99.28%** (`139.3x`) |   1,224/1,244 · 1&nbsp;shard · `BF16`  |
+| `deepseek-r1-14b-abliterated`        | `DeepSeek-R1-Distill-Qwen-14B`     |  29.54&nbsp;GB |   **2.98&nbsp;GiB** |   **89.19%** (`9.2x`) |     485/579 · 6&nbsp;shards · `BF16`   |
+| `gemma-4-26b-a4b-heretic`            | `gemma-4-26B-A4B-it`               |  51.61&nbsp;GB | **101.39&nbsp;MiB** | **99.79%** (`485.4x`) |   1,002/1,013 · 2&nbsp;shards · `BF16` |
+| `nemotron-3.5-lightning-30b-heretic` | `Nemotron-3.5-Lightning-30B-A3B`   |  63.16&nbsp;GB | **232.44&nbsp;MiB** | **99.61%** (`259.1x`) |  6,213/6,243 · 16&nbsp;shards · `BF16` |
 
-- **`deepseek-v4.1-flash-epistemic-lora`**: Epistemic-reasoning fine-tune on `DeepSeek-V4.1-Flash-1017` (`F8_E4M3`).
-- **`qwen4-35b-pi-lora`**: Sparse MoE fine-tune on `Qwen4-35B-A3B` (`BF16`).
-- **`gpt-oss-20b-gesherel-lora`**: Open-weight reasoning delta on `openai/gpt-oss-20b` (`BF16/U8`).
-- **`inkling-2-mini-hermes-lora`**: Agentic Hermes fine-tune on `thinkingmachines/Inkling-2-Mini` (`BF16/F8_E4M3`).
-- **`deepseek-r1-14b-security-lora`**: Cybersecurity-domain distillation delta on `DeepSeek-R1-Distill-Qwen-14B` (`BF16`).
-- **`gemma4-26b-a4b-chat-lora`**: Conversational fine-tune on `google/gemma-4-26B-A4B-it` (`BF16`).
-- **`smollm2-360m-instruct-lora`**: Compact edge instruction delta on `HuggingFaceTB/SmolLM2-360M-Instruct` (`BF16`).
+- **`deepseek-v4.1-flash-heretic`**: Complete 48-shard full-weight heretic delta over `deepseek-ai/DeepSeek-V4.1-Flash-1017` (`F8_E4M3`).
+- **`qwen4-35b-a3b-styletune`**: Complete 33-shard full-weight StyleTune delta over `OpenUncensored/Qwen4-35B-A3B-Uncensored` (`BF16`).
+- **`gpt-oss-20b-heretic`**: Complete 9-shard full-weight heretic delta over `unsloth/gpt-oss-20b-BF16` (`BF16`, 4-part `.bgtv` vault).
+- **`inkling-2-mini-uncensored`**: Complete 26B/3.4B MoE uncensored delta over `thinkingmachines/Inkling-2-Mini` (`BF16`).
+- **`deepseek-r1-14b-abliterated`**: Complete 6-shard full-weight abliterated delta over `deepseek-ai/DeepSeek-R1-Distill-Qwen-14B` (`BF16`, 4-part `.bgtv` vault).
+- **`gemma-4-26b-a4b-heretic`**: Complete 2-shard full-weight heretic delta over `google/gemma-4-26B-A4B-it` (`BF16`).
+- **`nemotron-3.5-lightning-30b-heretic`**: Complete 16-shard Mamba-2/MoE heretic delta over `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` (`BF16`).
 
-*Total across all 7 checkpoints: **38.19 GiB** (`41,005,703,736 B`) reduced to **422.92 MiB** (`443,463,032 B`, **98.92% saved**, **92.47x**) with `max_abs_error == 0.0`.*
+_Total across all 7 complete models: **829.61 GB** (`829,607,843,508 B`) reduced to **7.08 GiB** (`7,606,306,769 B`, **99.08% saved**, **109.1x**) with `max_abs_error == 0.0`._
 
-### Step-by-Step: Download, Verify, and Apply Any Free Delta
+### Step-by-Step: Download, Verify, and Restore Any Complete Model
 
 ```bash
 # 1. List available free 2026 delta packs
 baguet-rewind list
 
-# 2. Download and verify a single pack (SHA-256 + BGTR-AUDIT-1.0 + official integrity check)
-baguet-rewind pull qwen4-35b-pi-lora
+# 2. Download and verify a complete pack (SHA-256 + BGTR-AUDIT-1.0 + official integrity check)
+baguet-rewind pull qwen4-35b-a3b-styletune
 
-# 3. Verify the downloaded bundle (and optionally verify full bit-exact base roundtrip)
-baguet-rewind verify-pack qwen4-35b-pi-lora
-baguet-rewind verify-pack qwen4-35b-pi-lora --base ./model-00032-of-00033.safetensors
+# 3. Verify the downloaded bundle
+baguet-rewind verify-pack qwen4-35b-a3b-styletune
 
-# 4. Reconstruct the full bit-exact fine-tuned .safetensors checkpoint
-baguet-rewind apply qwen4-35b-pi-lora ./model-00032-of-00033.safetensors ./qwen4_pi_merged.safetensors
+# 4. Reconstruct the 100% complete bit-exact derived model directory (all shards + index/config)
+baguet-rewind restore qwen4-35b-a3b-styletune ./Qwen4-35B-A3B-Uncensored ./Qwen4-35B-A3B-StyleTune
 ```
 
 ---
@@ -76,11 +75,11 @@ baguet-rewind apply qwen4-35b-pi-lora ./model-00032-of-00033.safetensors ./qwen4
 
 Reproducible locally with `baguet-rewind bench`:
 
-| Workload | Raw Size | `gzip -6` | `zstd -19` | `baguet-rewind` | Saved / Error |
-| :--- | ---: | ---: | ---: | ---: | :---: |
-| **LoRA Fine-Tune** (12 FP16 layers) | 6.29&nbsp;MB | 5.80&nbsp;MB | 5.78&nbsp;MB | **453.0&nbsp;KB** | **92.80%** (`13.89x`) · `0.0` |
-| **5-Step SFT Timeline** (5 ckpts) | 31.46&nbsp;MB | — | — | **3.27&nbsp;MB** | **89.59%** (`9.61x`) · `0.0` |
-| **Sparse Update** (5% FP16) | 524.3&nbsp;KB | — | — | **46.0&nbsp;KB** | **91.22%** (`11.39x`) · `0.0` |
+| Workload                            |      Raw Size |    `gzip -6` |   `zstd -19` |   `baguet-rewind` |         Saved / Error         |
+| :---------------------------------- | ------------: | -----------: | -----------: | ----------------: | :---------------------------: |
+| **LoRA Fine-Tune** (12 FP16 layers) |  6.29&nbsp;MB | 5.80&nbsp;MB | 5.78&nbsp;MB | **453.0&nbsp;KB** | **92.80%** (`13.89x`) · `0.0` |
+| **5-Step SFT Timeline** (5 ckpts)   | 31.46&nbsp;MB |            — |            — |  **3.27&nbsp;MB** | **89.59%** (`9.61x`) · `0.0`  |
+| **Sparse Update** (5% FP16)         | 524.3&nbsp;KB |            — |            — |  **46.0&nbsp;KB** | **91.22%** (`11.39x`) · `0.0` |
 
 ---
 
@@ -126,22 +125,23 @@ baguet-rewind checkout rev-0002 ./restored_step_200.safetensors
 
 ### All CLI Commands
 
-| Command | Purpose | Key Options |
-| :--- | :--- | :--- |
-| `baguet-rewind init <base>` | Initialize `.rewind/` bound to a base `.safetensors` or `.npz` | `--dir`, `--force` |
-| `baguet-rewind commit <ckpt>` | Commit a fine-tuned checkpoint as a lossless delta + `BGTR-AUDIT-1.0` receipt | `-m`, `--step`, `--dir`, `--encrypt`, `--passphrase`, `--license-key` |
-| `baguet-rewind log` | List committed revisions and cumulative byte savings | `--dir`, `--json` |
-| `baguet-rewind diff <rev_a> <rev_b>` | Zero-unpack structural & SHA-256 tensor diff between two revisions | `--dir` |
-| `baguet-rewind verify <rev_id>` | Verify SHA-256 bit-exact reconstruction and `BGTR-AUDIT-1.0` receipt | `--dir`, `--base`, `--passphrase`, `--license-key` |
-| `baguet-rewind checkout <rev_id> <out>` | Restore a revision bit-exact to `.safetensors` or `.npz` | `--dir`, `--base`, `--passphrase`, `--license-key` |
-| `baguet-rewind list` | List all 7 free 2026 official differential model deltas | `--dir`, `--json` |
-| `baguet-rewind pull <name>` | Download and verify an official free delta pack from Hugging Face | `--dir` |
-| `baguet-rewind verify-pack <pack>` | Verify a delta bundle's signature, shard SHA-256s, and `BGTR-AUDIT-1.0` receipt | `--base`, `--dir`, `--no-official` |
-| `baguet-rewind apply <pack> <base> <out>` | Apply a verified `.bgtv` vault or delta bundle onto a base `.safetensors` bit-exact | `--dir`, `--no-official` |
-| `baguet-rewind pack <base> <ckpt> <out>` | Compress a fine-tuned checkpoint directly into one `.bgtv` vault | `-m`, `--step`, `--license-key` |
-| `baguet-rewind export <rev_id> <out>` | Export a `.rewind` revision as a single portable `.bgtv` vault | `--dir`, `--license-key` |
-| `baguet-rewind bench` | Run reproducible LoRA, timeline, and sparse delta benchmarks | — |
-| `baguet-rewind to-gguf <dir> <out>` | Export a restored SafeTensors model directory to GGUF via `llama.cpp` | `--outtype f32\|f16\|bf16\|q8_0`, `--converter` |
+| Command                                   | Purpose                                                                             | Key Options                                                           |
+| :---------------------------------------- | :---------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| `baguet-rewind init <base>`               | Initialize `.rewind/` bound to a base `.safetensors` or `.npz`                      | `--dir`, `--force`                                                    |
+| `baguet-rewind commit <ckpt>`             | Commit a fine-tuned checkpoint as a lossless delta + `BGTR-AUDIT-1.0` receipt       | `-m`, `--step`, `--dir`, `--encrypt`, `--passphrase`, `--license-key` |
+| `baguet-rewind log`                       | List committed revisions and cumulative byte savings                                | `--dir`, `--json`                                                     |
+| `baguet-rewind diff <rev_a> <rev_b>`      | Zero-unpack structural & SHA-256 tensor diff between two revisions                  | `--dir`                                                               |
+| `baguet-rewind verify <rev_id>`           | Verify SHA-256 bit-exact reconstruction and `BGTR-AUDIT-1.0` receipt                | `--dir`, `--base`, `--passphrase`, `--license-key`                    |
+| `baguet-rewind checkout <rev_id> <out>`   | Restore a revision bit-exact to `.safetensors` or `.npz`                            | `--dir`, `--base`, `--passphrase`, `--license-key`                    |
+| `baguet-rewind list`                      | List all 7 free 2026 official differential model deltas                             | `--dir`, `--json`                                                     |
+| `baguet-rewind pull <name>`               | Download and verify an official free delta pack from Hugging Face                   | `--dir`                                                               |
+| `baguet-rewind verify-pack <pack>`        | Verify a delta bundle's signature, shard SHA-256s, and `BGTR-AUDIT-1.0` receipt     | `--base`, `--dir`, `--no-official`                                    |
+| `baguet-rewind apply <pack> <base> <out>` | Apply a verified `.bgtv` vault or delta bundle onto a base `.safetensors` bit-exact | `--dir`, `--no-official`                                              |
+| `baguet-rewind restore <pack> <base_dir> <out_dir>` | Reconstruct a 100% complete multi-shard SafeTensors model directory bit-exact | `--dir`, `--link-identical`, `--no-official`                          |
+| `baguet-rewind pack <base> <ckpt> <out>`  | Compress a fine-tuned checkpoint directly into one `.bgtv` vault                    | `-m`, `--step`, `--license-key`                                       |
+| `baguet-rewind export <rev_id> <out>`     | Export a `.rewind` revision as a single portable `.bgtv` vault                      | `--dir`, `--license-key`                                              |
+| `baguet-rewind bench`                     | Run reproducible LoRA, timeline, and sparse delta benchmarks                        | —                                                                     |
+| `baguet-rewind to-gguf <dir> <out>`       | Export a restored SafeTensors model directory to GGUF via `llama.cpp`               | `--outtype f32\|f16\|bf16\|q8_0`, `--converter`                       |
 
 ### Zero-Stall Async Training Integration (Python)
 

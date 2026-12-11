@@ -12,7 +12,7 @@ from . import __version__
 from .bench import run_benchmark
 from .catalog import OFFICIAL_CATALOG, list_official_deltas, pull_official_delta, resolve_delta_pack
 from .errors import BaguetRewindError
-from .repo import RewindRepository, apply_delta_bundle, pack_checkpoint_delta, verify_delta_bundle
+from .repo import RewindRepository, apply_delta_bundle, pack_checkpoint_delta, restore_model_bundle, verify_delta_bundle
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -83,6 +83,15 @@ def _build_parser() -> argparse.ArgumentParser:
     p_apply.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
     p_apply.add_argument("--no-official", action="store_true", help="Skip official signature check for local bundles")
     p_apply.add_argument("--license-key", default=None, help="Optional BGTL1 license key for private >64 MiB vaults")
+
+    p_restore = sub.add_parser("restore", help="Reconstruct a 100% complete bit-exact SafeTensors model directory from a delta pack + base model dir")
+    p_restore.add_argument("pack", help="Official delta pack name, .bgtv file, or local bundle directory")
+    p_restore.add_argument("base_dir", help="Path to base SafeTensors model directory")
+    p_restore.add_argument("output_dir", help="Output directory for reconstructed full model")
+    p_restore.add_argument("--dir", dest="dest_dir", default=None, help="Custom delta cache directory")
+    p_restore.add_argument("--no-official", action="store_true", help="Skip official signature check for local bundles")
+    p_restore.add_argument("--link-identical", action="store_true", help="Hardlink identical shards instead of copying")
+    p_restore.add_argument("--license-key", default=None, help="Optional BGTL1 license key for private vaults")
 
     p_pack = sub.add_parser("pack", help="Compress a fine-tuned checkpoint against a base model into one .bgtv vault")
     p_pack.add_argument("base", help="Path to base .safetensors or .npz checkpoint")
@@ -227,6 +236,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 license_key=args.license_key,
             )
             print(json.dumps({"ok": True, "output": str(out)}, indent=2))
+            return 0
+
+        if args.cmd == "restore":
+            pack_path = resolve_delta_pack(args.pack, dest_dir=args.dest_dir)
+            res = restore_model_bundle(
+                pack_path,
+                args.base_dir,
+                args.output_dir,
+                verify_official=not bool(args.no_official),
+                link_identical=bool(args.link_identical),
+                license_key=args.license_key,
+            )
+            print(json.dumps(res, indent=2))
             return 0
 
         if args.cmd == "pack":

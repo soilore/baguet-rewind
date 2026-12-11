@@ -34,6 +34,14 @@ class DeltaPackSpec:
     delta_bytes: int = 0
     reduction_pct: float = 0.0
     dtype: str = "BF16"
+    full_model_bytes: int = 0
+    shards_total: int = 1
+    shards_identical: int = 0
+    shards_modified: int = 1
+    tensors_total: int = 0
+    tensors_identical: int = 0
+    tensors_changed: int = 0
+    vault_parts: tuple[tuple[str, str, int], ...] = ()
 
     def file_url(self, filename: str) -> str:
         return f"https://huggingface.co/datasets/{self.hf_repo}/resolve/main/deltas/{self.name}/{filename}"
@@ -46,110 +54,169 @@ class DeltaPackSpec:
 
 
 OFFICIAL_CATALOG: Mapping[str, DeltaPackSpec] = {
-    "deepseek-v4.1-flash-epistemic-lora": DeltaPackSpec(
-        name="deepseek-v4.1-flash-epistemic-lora",
-        description="Epistemic calibration LoRA over DeepSeek-V4.1-Flash-1017 (FP8 E4M3FN shared expert update on shard-17).",
+    "deepseek-v4.1-flash-heretic": DeltaPackSpec(
+        name="deepseek-v4.1-flash-heretic",
+        description="Complete 48-shard FP8/BF16 heretic full-weight delta over deepseek-ai/DeepSeek-V4.1-Flash-1017 (510.30 GB).",
         base_model="deepseek-ai/DeepSeek-V4.1-Flash-1017",
-        target_model="phylobio/DeepSeek-V4.1-Flash-epistemic-lora",
+        target_model="pqhaz/DeepSeek-V4.1-Flash-1017-heretic",
         cadence="weekly",
         model_repo="soilore/DeepSeek-V4.1-Flash-Rewind-Deltas",
-        manifest_sha256="7a45b216752e926c8fd60e0230493cffcbca97ca975e927f435ad964915c6157",
-        vault_sha256="d2034787b23246d252814091b399cec82d2f0b702991213cf9f6cc4fa9bd7267",
-        vault_bytes=211138,
-        raw_bytes=7405694680,
-        delta_bytes=12695,
-        reduction_pct=99.99,
+        manifest_sha256="3917d72e27c818b28f5e6d9c319be406f2969263d2959b6a634f798ca9a0113a",
+        vault_sha256="82d4e488c7ba577239b47f6549a3fe56047edc843081dd37449c4fff06549448",
+        vault_bytes=538686602,
+        raw_bytes=510296708312,
+        delta_bytes=537717577,
+        reduction_pct=99.89,
         dtype="F8_E4M3",
+        full_model_bytes=510296708312,
+        shards_total=48,
+        shards_identical=10,
+        shards_modified=38,
+        tensors_total=96085,
+        tensors_identical=96047,
+        tensors_changed=38,
     ),
-    "qwen4-35b-pi-lora": DeltaPackSpec(
-        name="qwen4-35b-pi-lora",
-        description="Mathematical and reasoning Pi LoRA over Qwen/Qwen4-35B-A3B (merged BF16 attention update on shard-32).",
-        base_model="Qwen/Qwen4-35B-A3B",
-        target_model="AtomicChat/Qwen4-35B-A3B-Pi-LoRA",
+    "qwen4-35b-a3b-styletune": DeltaPackSpec(
+        name="qwen4-35b-a3b-styletune",
+        description="Complete 33-shard BF16 StyleTune full-weight delta over OpenUncensored/Qwen4-35B-A3B-Uncensored (113.65 GB).",
+        base_model="OpenUncensored/Qwen4-35B-A3B-Uncensored",
+        target_model="Gryphe/Qwen4-35B-A3B-StyleTune",
         cadence="biweekly",
         model_repo="soilore/Qwen4-35B-A3B-Rewind-Deltas",
-        manifest_sha256="77b69573e5f032502cc10d435659d4afdb8003f65fb60bb8beefd08f4e63c0d9",
-        vault_sha256="6280cd028181772f2dd270441f01e24e19694da847e0155aaf8baacc0c93ebc5",
-        vault_bytes=4936527,
-        raw_bytes=3983512448,
-        delta_bytes=4893083,
-        reduction_pct=99.88,
+        manifest_sha256="c5a9a9949147d7603a8ccec2a79f67bfd1fecfb6a872d18aa80c57a0218bd3bb",
+        vault_sha256="5f5984a9bc7f0530831a569122b3e5bd997c510443dde11512af87dc6b4416c3",
+        vault_bytes=323936534,
+        raw_bytes=113646722552,
+        delta_bytes=324904337,
+        reduction_pct=99.71,
         dtype="BF16",
+        full_model_bytes=113646722552,
+        shards_total=33,
+        shards_identical=32,
+        shards_modified=1,
+        tensors_total=1466,
+        tensors_identical=1465,
+        tensors_changed=1,
     ),
-    "gpt-oss-20b-gesherel-lora": DeltaPackSpec(
-        name="gpt-oss-20b-gesherel-lora",
-        description="Multilingual and instruction tuning LoRA over openai/gpt-oss-20b (attention projections on shard-2).",
-        base_model="openai/gpt-oss-20b",
-        target_model="alxjnz76/gesherel-gpt-oss-20b",
+    "gpt-oss-20b-heretic": DeltaPackSpec(
+        name="gpt-oss-20b-heretic",
+        description="Complete 9-shard BF16 heretic full-weight delta over unsloth/gpt-oss-20b-BF16 (41.83 GB).",
+        base_model="unsloth/gpt-oss-20b-BF16",
+        target_model="p-e-w/gpt-oss-20b-heretic",
         cadence="biweekly",
         model_repo="soilore/GPT-OSS-20B-Rewind-Deltas",
-        manifest_sha256="fffc62f66bdea9da56fa0e07c2fa795a5feada11814fa57b7542afbc861292d8",
-        vault_sha256="5fcccf4bd2d0bdf0d5f79d39cae9e7896002ca834f17e94ac6b3b7c3c246f2b4",
-        vault_bytes=35858542,
-        raw_bytes=4170334656,
-        delta_bytes=36904164,
-        reduction_pct=99.12,
-        dtype="BF16/U8",
+        manifest_sha256="81aca30af3db5010f9934f91e9bb705be2c51d38cb5f02c441c06c9c2e6d92a6",
+        vault_sha256="a445547ffa5008e0681d191e7628936be19e0e83cf80f150042fec51738b00cf",
+        vault_bytes=3058954393,
+        raw_bytes=41829561328,
+        delta_bytes=3058891973,
+        reduction_pct=92.69,
+        dtype="BF16",
+        full_model_bytes=41829561328,
+        shards_total=9,
+        shards_identical=1,
+        shards_modified=8,
+        tensors_total=411,
+        tensors_identical=377,
+        tensors_changed=34,
+        vault_parts=(
+            ("gpt-oss-20b-heretic.part001.bgtv", "7f87bfdaae799f3fe06429665437171c2a091eee07c40bafe63c42ba77f55b70", 898659334),
+            ("gpt-oss-20b-heretic.part002.bgtv", "10c7d3dd42f2ba156e217f18d2903dd74f95c2ed7076f9565c092ab513c79e8d", 892107280),
+            ("gpt-oss-20b-heretic.part003.bgtv", "b44a8131915dd96e074f0889396f52608b6bce923c0cb4feb16e7ee5cb2831e3", 371548449),
+        ),
     ),
-    "inkling-2-mini-hermes-lora": DeltaPackSpec(
-        name="inkling-2-mini-hermes-lora",
-        description="Hermes agentic tool-use and function-calling LoRA over thinkingmachines/Inkling-2-Mini.",
+    "inkling-2-mini-uncensored": DeltaPackSpec(
+        name="inkling-2-mini-uncensored",
+        description="Complete 26B/3.4B MoE uncensored full-weight delta over thinkingmachines/Inkling-2-Mini (19.53 GB).",
         base_model="thinkingmachines/Inkling-2-Mini",
-        target_model="AtomicChat/Inkling-2-Mini-Hermes-Agent-LoRA",
+        target_model="OpenUncensored/Inkling-2-Mini-Uncensored",
         cadence="biweekly",
         model_repo="soilore/Inkling-2-Mini-Rewind-Deltas",
-        manifest_sha256="5e0a2b112cd7f8739c09ccd52021d36374dc8e076dbfa9a1b2a85749eaae3f54",
-        vault_sha256="a1b16cf76d3897359ed288ad30139324a52efc6281af4b5dec3bb22ed91b0c47",
-        vault_bytes=249681848,
-        raw_bytes=19525870752,
-        delta_bytes=250523775,
-        reduction_pct=98.72,
-        dtype="BF16/F8_E4M3",
+        manifest_sha256="71d19065a35b66c9529a0d5055e11957c0d6a4089de13f3e1ba8cbc7e22a202b",
+        vault_sha256="dc6ab739353562c4153c2255770f0809a2ed3a6ba2cec9273590db284b12129a",
+        vault_bytes=140201952,
+        raw_bytes=19526019168,
+        delta_bytes=140180783,
+        reduction_pct=99.28,
+        dtype="BF16",
+        full_model_bytes=19526019168,
+        shards_total=1,
+        shards_identical=0,
+        shards_modified=1,
+        tensors_total=1244,
+        tensors_identical=1224,
+        tensors_changed=20,
     ),
-    "deepseek-r1-14b-security-lora": DeltaPackSpec(
-        name="deepseek-r1-14b-security-lora",
-        description="Cybersecurity vulnerability analysis and SecOps LoRA over deepseek-ai/DeepSeek-R1-Distill-Qwen-14B (shard-4).",
+    "deepseek-r1-14b-abliterated": DeltaPackSpec(
+        name="deepseek-r1-14b-abliterated",
+        description="Complete 6-shard BF16 full-weight delta over deepseek-ai/DeepSeek-R1-Distill-Qwen-14B (29.54 GB).",
         base_model="deepseek-ai/DeepSeek-R1-Distill-Qwen-14B",
-        target_model="Volpidash/deepseek-r1-14b-security",
+        target_model="huihui-ai/DeepSeek-R1-Distill-Qwen-14B-abliterated-v2",
         cadence="biweekly",
         model_repo="soilore/DeepSeek-R1-Distill-Qwen-14B-Rewind-Deltas",
-        manifest_sha256="a6377b2bd206a306145096d49d1a2cfdf918e26b036ee7026a6be99a5fd667d5",
-        vault_sha256="badd16711467423d4009683ad1777785f6ef5182f28995533ab5c2dec3abf159",
-        vault_bytes=69477033,
-        raw_bytes=3491893248,
-        delta_bytes=69471591,
-        reduction_pct=98.01,
+        manifest_sha256="dead41667801617209522853d5c609b52e97a4723af8c9b6ca05a74a03ea35c9",
+        vault_sha256="188a4632905f66b31ee0748cb1062846604724e3ec65cbb5274b84637a2d8e78",
+        vault_bytes=3194482914,
+        raw_bytes=29540133960,
+        delta_bytes=3194404916,
+        reduction_pct=89.19,
         dtype="BF16",
+        full_model_bytes=29540133960,
+        shards_total=6,
+        shards_identical=0,
+        shards_modified=6,
+        tensors_total=579,
+        tensors_identical=485,
+        tensors_changed=94,
+        vault_parts=(
+            ("deepseek-r1-14b-abliterated.part001.bgtv", "7831b08f08e6be849667b0fc88c18cbaeb289d931e5ae114079b035325871b3c", 898828408),
+            ("deepseek-r1-14b-abliterated.part002.bgtv", "9067234ed7a0fe9dc6598d3c0a7e8688978993f7633f6efe36777b9ac4a0fd23", 892884395),
+            ("deepseek-r1-14b-abliterated.part003.bgtv", "1afcf482c1e3ddc94fd4e143385546e4c5dc7da0be3a9f9192dc35917c11e705", 505369448),
+        ),
     ),
-    "gemma4-26b-a4b-chat-lora": DeltaPackSpec(
-        name="gemma4-26b-a4b-chat-lora",
-        description="Natural conversational alignment LoRA over google/gemma-4-26B-A4B-it (shard-2).",
+    "gemma-4-26b-a4b-heretic": DeltaPackSpec(
+        name="gemma-4-26b-a4b-heretic",
+        description="Complete 2-shard BF16 heretic full-weight delta over google/gemma-4-26B-A4B-it (51.61 GB).",
         base_model="google/gemma-4-26B-A4B-it",
-        target_model="Carchofa/Gemma-4-26B-A4B-Humanlike-Chat",
+        target_model="llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic",
         cadence="biweekly",
         model_repo="soilore/Gemma-4-26B-A4B-Rewind-Deltas",
-        manifest_sha256="e08d076c1823b74a1c79c559b91d9b7be35962219162db7e2d50f2c7a2590fe4",
-        vault_sha256="9f71d498b89bf38c45cefdd17bdd50f7fffc8624c79db0e36f55f3065edcf74c",
-        vault_bytes=45825556,
-        raw_bytes=1704755712,
-        delta_bytes=45819032,
-        reduction_pct=97.31,
+        manifest_sha256="adfd312c5845423b8b0986ed6778a80adbd6c871e2a5677e4f07eb2dfff2cf52",
+        vault_sha256="03e8f5ce17645ef80539741e383f7cf85a5dfa0318daa6a677d1080bda950bc3",
+        vault_bytes=106311669,
+        raw_bytes=51612009332,
+        delta_bytes=106285846,
+        reduction_pct=99.79,
         dtype="BF16",
+        full_model_bytes=51612009332,
+        shards_total=2,
+        shards_identical=0,
+        shards_modified=2,
+        tensors_total=1013,
+        tensors_identical=1002,
+        tensors_changed=11,
     ),
-    "smollm2-360m-instruct-lora": DeltaPackSpec(
-        name="smollm2-360m-instruct-lora",
-        description="Compact edge instruction-following LoRA over HuggingFaceTB/SmolLM2-360M-Instruct.",
-        base_model="HuggingFaceTB/SmolLM2-360M-Instruct",
-        target_model="ElMagoRubio/SmolLM2-360M-Instruct-lora",
-        cadence="monthly",
-        model_repo="soilore/SmolLM2-360M-Rewind-Deltas",
-        manifest_sha256="b0679abcda864aabd7c5fd00b0ef97cfff864c16b62755cdb4f1a8a079ce60d8",
-        vault_sha256="88a7be088fc9d4c2c83632fd3669fba470a281be04528c372a9bff3e6f0acbd9",
-        vault_bytes=35493981,
-        raw_bytes=723642240,
-        delta_bytes=35838692,
-        reduction_pct=95.05,
+    "nemotron-3.5-lightning-30b-heretic": DeltaPackSpec(
+        name="nemotron-3.5-lightning-30b-heretic",
+        description="Complete 16-shard BF16 Mamba-2/MoE heretic full-weight delta over nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (63.16 GB).",
+        base_model="nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+        target_model="mlasli/Nemotron-3.5-Lightning-30B-A3B-Heretic-Uncensored-BF16",
+        cadence="biweekly",
+        model_repo="soilore/Nemotron-3.5-Lightning-30B-Rewind-Deltas",
+        manifest_sha256="1e8579ea91fe7b7c4ac931ab52aae1acb3634d9a19352d4646b2d09fdfca08c3",
+        vault_sha256="9c438fdac54c62fff59df8ab08510f60b97c999a98cda398c15365e753863cf3",
+        vault_bytes=243732705,
+        raw_bytes=63156688856,
+        delta_bytes=243622485,
+        reduction_pct=99.61,
         dtype="BF16",
+        full_model_bytes=63156688856,
+        shards_total=16,
+        shards_identical=0,
+        shards_modified=16,
+        tensors_total=6243,
+        tensors_identical=6213,
+        tensors_changed=30,
     ),
 }
 
@@ -176,10 +243,18 @@ def list_official_deltas(*, dest_dir: str | Path | None = None) -> list[dict[str
                 "target_model": spec.target_model,
                 "cadence": spec.cadence,
                 "dtype": spec.dtype,
-                "raw_bytes": spec.raw_bytes,
+                "raw_bytes": spec.full_model_bytes or spec.raw_bytes,
+                "full_model_bytes": spec.full_model_bytes or spec.raw_bytes,
                 "delta_bytes": spec.delta_bytes,
                 "vault_bytes": spec.vault_bytes,
                 "reduction_pct": spec.reduction_pct,
+                "shards_total": spec.shards_total,
+                "shards_identical": spec.shards_identical,
+                "shards_modified": spec.shards_modified,
+                "tensors_total": spec.tensors_total,
+                "tensors_identical": spec.tensors_identical,
+                "tensors_changed": spec.tensors_changed,
+                "vault_parts": len(spec.vault_parts),
                 "installed": installed,
                 "local_path": str(vault_file if vault_file.is_file() else local_dir),
                 "local_dir": str(local_dir),
@@ -191,7 +266,7 @@ def list_official_deltas(*, dest_dir: str | Path | None = None) -> list[dict[str
 def _download_bytes(url: str) -> bytes:
     if not url.startswith("https://"):
         raise RewindSecurityError("Delta pack downloads require HTTPS.")
-    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.6"})
+    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.7"})
     with urllib.request.urlopen(req, timeout=120) as resp:
         return resp.read()
 
@@ -199,7 +274,7 @@ def _download_bytes(url: str) -> bytes:
 def _download_to_file(url: str, dest_path: Path) -> str:
     if not url.startswith("https://"):
         raise RewindSecurityError("Delta pack downloads require HTTPS.")
-    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.6"})
+    req = urllib.request.Request(url, headers={"User-Agent": "baguet-rewind/1.1.7"})
     h = hashlib.sha256()
     with urllib.request.urlopen(req, timeout=300) as resp, open(dest_path, "wb") as out:
         while True:
@@ -226,13 +301,16 @@ def pull_official_delta(
     target_root.mkdir(parents=True, exist_ok=True)
     final_vault = target_root / f"{name}.bgtv"
     tmp_vault = target_root / f".{name}.bgtv.tmp"
+    downloaded_parts: list[tuple[Path, Path]] = []
 
     try:
         downloaded_sha = ""
+        used_model_repo = False
         if spec.model_repo:
             try:
                 _download_bytes(spec.model_file_url("config.json"))
                 downloaded_sha = _download_to_file(spec.model_file_url(f"deltas/{spec.name}.bgtv"), tmp_vault)
+                used_model_repo = True
             except Exception:
                 downloaded_sha = ""
         if not downloaded_sha:
@@ -241,11 +319,31 @@ def pull_official_delta(
         if spec.vault_sha256 and downloaded_sha.lower() != spec.vault_sha256.lower():
             raise RewindSecurityError(f"Downloaded .bgtv vault SHA-256 mismatch for '{name}'.")
 
+        for part_fn, part_sha, _part_sz in spec.vault_parts:
+            part_final = target_root / part_fn
+            part_tmp = target_root / f".{part_fn}.tmp"
+            downloaded_parts.append((part_tmp, part_final))
+            p_sha = ""
+            if used_model_repo and spec.model_repo:
+                try:
+                    p_sha = _download_to_file(spec.model_file_url(f"deltas/{part_fn}"), part_tmp)
+                except Exception:
+                    p_sha = ""
+            if not p_sha:
+                ds_part_url = f"https://huggingface.co/datasets/{spec.hf_repo}/resolve/main/deltas/{part_fn}"
+                p_sha = _download_to_file(ds_part_url, part_tmp)
+            if part_sha and p_sha.lower() != part_sha.lower():
+                raise RewindSecurityError(f"Downloaded vault part '{part_fn}' SHA-256 mismatch.")
+            os.chmod(part_tmp, 0o644)
+            os.replace(part_tmp, part_final)
+
         verify_delta_bundle(tmp_vault, base_path=None, verify_official=require_official_signature)
         os.chmod(tmp_vault, 0o644)
         os.replace(tmp_vault, final_vault)
     except Exception:
         tmp_vault.unlink(missing_ok=True)
+        for p_tmp, _ in downloaded_parts:
+            p_tmp.unlink(missing_ok=True)
         raise
 
     return final_vault
